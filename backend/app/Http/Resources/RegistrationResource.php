@@ -26,6 +26,7 @@ class RegistrationResource extends JsonResource
             'id' => $this->uuid,
             'status' => $this->status->value,
             'attendance_status' => $this->attendance_status->value,
+            'previous_registration_id' => $this->previousRegistration?->uuid,
             'created_at' => $this->created_at->toIso8601String(),
             'cancelled_at' => $this->cancelled_at?->toIso8601String(),
             'cancellation_reason' => $this->cancellation_reason,

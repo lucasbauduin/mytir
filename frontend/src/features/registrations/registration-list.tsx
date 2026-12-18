@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { CancelRegistration } from '@/features/registrations/cancel-registration'
+import { ChangeRegistration } from '@/features/registrations/change-registration'
 import { apiErrorMessage } from '@/features/account/api-error-message'
 import { useCompetitions } from '@/features/competitions/use-competitions'
 import { useDisciplines } from '@/features/referentials/use-referentials'
@@ -139,9 +140,27 @@ export function RegistrationList() {
                   ? ` · Commentaire interne : ${item.cancellation_comment}`
                   : ''}
                 {item.status === 'CONFIRMED' &&
-                  item.series.competition.status === 'REGISTRATIONS_OPEN' && (
-                    <div className="mt-1">
-                      <CancelRegistration registrationId={item.id} manager />
+                  (item.series.competition.status === 'REGISTRATIONS_OPEN' ||
+                    item.series.competition.status ===
+                      'REGISTRATIONS_CLOSED') && (
+                    <div className="mt-1 flex flex-col gap-2">
+                      <ChangeRegistration
+                        registrationId={item.id}
+                        competitionId={item.series.competition.id}
+                        currentSeriesId={item.series.id}
+                        correction={
+                          item.series.competition.status ===
+                          'REGISTRATIONS_CLOSED'
+                        }
+                      />
+                      <CancelRegistration
+                        registrationId={item.id}
+                        manager
+                        correction={
+                          item.series.competition.status ===
+                          'REGISTRATIONS_CLOSED'
+                        }
+                      />
                     </div>
                   )}
               </li>

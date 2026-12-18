@@ -24,6 +24,12 @@ class RegistrationPolicy
         return $actor->isSportsManagement() || $registration->user_id === $actor->id;
     }
 
+    /** Le compétiteur change la sienne ; la gestion sportive change celle d'un compétiteur. */
+    public function change(User $actor, Registration $registration): bool
+    {
+        return $this->cancel($actor, $registration);
+    }
+
     public function view(User $actor, Registration $registration): bool
     {
         return $actor->isSportsManagement() || $registration->user_id === $actor->id;

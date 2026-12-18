@@ -34,9 +34,8 @@ beforeEach(function () {
         $startAt = microtime(true) + 3.0;
         $processes = [];
         foreach ($jobs as $i => $job) {
-            $cmd = $job[0] === 'register'
-                ? [PHP_BINARY, __DIR__.'/register-worker.php', (string) $startAt, $job[1], $job[2], $job[3]]
-                : [PHP_BINARY, __DIR__.'/cancel-worker.php', (string) $startAt, $job[1], $job[2], $job[3]];
+            $worker = ['register' => 'register-worker.php', 'change' => 'change-worker.php'][$job[0]] ?? 'cancel-worker.php';
+            $cmd = [PHP_BINARY, __DIR__.'/'.$worker, (string) $startAt, $job[1], $job[2], $job[3]];
             $process = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, base_path());
             $processes[$i] = [$process, $pipes];
         }
@@ -111,4 +110,46 @@ it('leaves no confirmed registration when the competition is cancelled while com
     expect($results[0])->toBe('OK')
         ->and(Registration::where('status', 'CONFIRMED')->count())->toBe(0)
         ->and(array_diff(array_slice($results, 1), ['OK', 'REGISTRATION_NOT_OPEN', 'REGISTRATION_SERIES_CANCELLED']))->toBe([]);
+});
+
+it('lets only one competitor take the last place through series changes', function () {
+    $this->series->update(['capacity' => 2]);
+    $link = $this->series->competitionDiscipline;
+    $target = Series::factory()->create([
+        'competition_discipline_id' => $link->id, 'created_by' => $this->manager->id,
+        'date' => '2027-03-06', 'start_time' => '11:00', 'end_time' => '12:00', 'capacity' => 1,
+    ]);
+    $users = User::factory()->count(3)->create();
+    $registrations = $users->map(fn ($u) => Registration::factory()->create(['user_id' => $u->id, 'series_id' => $this->series->id]));
+
+    $results = ($this->race)($registrations->map(fn ($r, $i) => ['change', $r->uuid, $target->uuid, $users[$i]->uuid])->all());
+
+    $counts = array_count_values($results);
+    expect($counts['OK'])->toBe(1)->and($counts['REGISTRATION_SERIES_FULL'])->toBe(2)
+        ->and(Registration::where('series_id', $target->id)->where('status', 'CONFIRMED')->count())->toBe(1)
+        ->and(Registration::where('series_id', $this->series->id)->where('status', 'CONFIRMED')->count())->toBe(2);
+});
+
+it('serializes concurrent changes of the same competitor so that no overlap results', function () {
+    $this->series->update(['capacity' => 5]);
+    $link = $this->series->competitionDiscipline;
+    $make = fn (string $start, string $end) => Series::factory()->create([
+        'competition_discipline_id' => $link->id, 'created_by' => $this->manager->id,
+        'date' => '2027-03-06', 'start_time' => $start, 'end_time' => $end, 'capacity' => 5,
+    ]);
+    $a = $make('13:00', '14:00');
+    $b = $make('13:30', '14:30');
+    $user = User::factory()->create();
+    $r1 = Registration::factory()->create(['user_id' => $user->id, 'series_id' => $this->series->id]);
+    $other = $make('15:00', '16:00');
+    $r2 = Registration::factory()->create(['user_id' => $user->id, 'series_id' => $other->id]);
+
+    $results = ($this->race)([
+        ['change', $r1->uuid, $a->uuid, $user->uuid],
+        ['change', $r2->uuid, $b->uuid, $user->uuid],
+    ]);
+
+    sort($results);
+    expect($results)->toBe(['OK', 'REGISTRATION_OVERLAP'])
+        ->and(Registration::where('user_id', $user->id)->where('status', 'CONFIRMED')->count())->toBe(2);
 });

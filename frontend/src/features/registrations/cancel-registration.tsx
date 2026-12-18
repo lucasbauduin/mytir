@@ -1,18 +1,27 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import {
+  correctionBody,
+  correctionReady,
+  emptyCorrection,
+} from '@/features/registrations/correction'
+import { CorrectionFields } from '@/features/registrations/correction-fields'
 import { registrationErrorMessage } from '@/features/registrations/registration-errors'
 import { useCancelRegistration } from '@/features/registrations/use-registrations'
 
 export function CancelRegistration({
   registrationId,
   manager,
+  correction = false,
 }: {
   registrationId: string
   manager: boolean
+  correction?: boolean
 }) {
   const [confirming, setConfirming] = useState(false)
   const [comment, setComment] = useState('')
+  const [state, setState] = useState(emptyCorrection)
   const cancel = useCancelRegistration()
 
   if (!confirming) {
@@ -41,13 +50,18 @@ export function CancelRegistration({
           onChange={(event) => setComment(event.target.value)}
         />
       )}
+      {correction && <CorrectionFields state={state} onChange={setState} />}
       <div className="flex gap-2">
         <Button
           type="button"
           size="sm"
-          disabled={cancel.isPending}
+          disabled={cancel.isPending || !correctionReady(correction, state)}
           onClick={() =>
-            cancel.mutate({ registrationId, comment: comment.trim() })
+            cancel.mutate({
+              registrationId,
+              comment: comment.trim(),
+              ...correctionBody(correction, state),
+            })
           }
         >
           Confirmer l’annulation

@@ -20,7 +20,7 @@ class RegistrationCancellation
     public function __construct(private readonly AuditTrail $audit) {}
 
     /** Annule une inscription déjà verrouillée et confirmée. */
-    public function cancel(Registration $registration, User $actor, RegistrationCancellationReason $reason, ?string $comment = null, ?string $description = null): void
+    public function cancel(Registration $registration, User $actor, RegistrationCancellationReason $reason, ?string $comment = null, ?string $description = null, bool $audit = true): void
     {
         $registration->loadMissing('series', 'user');
 
@@ -30,6 +30,10 @@ class RegistrationCancellation
         $registration->cancellation_reason = $reason->value;
         $registration->cancellation_comment = $comment !== null && trim($comment) !== '' ? trim($comment) : null;
         $registration->save();
+
+        if (! $audit) {
+            return;
+        }
 
         $this->audit->record(
             $actor, 'REGISTRATION_CANCELLED', 'registration', $registration->uuid,

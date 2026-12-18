@@ -125,21 +125,24 @@ Décisions validées : l'annulation des inscriptions futures d'un compétiteur d
 - [x] Inscription par compétiteur (lot A).
 - [x] Inscription manuelle par gestion sportive (lot A).
 - [x] Annulation (lot B).
-- Changement de série.
+- [x] Changement de série (lot C).
+- [x] Correction exceptionnelle après clôture (lot C).
 - [x] Motifs d'annulation (lot B).
 - [x] Historique des inscriptions (lot B : compétiteur, série, compétiteur vu par la gestion).
 - [x] Vérification des chevauchements individuels (lot A).
 - [x] Transactions, verrous et gestion de concurrence (lot A, inscription).
-- E-mails et notifications.
-- [ ] Audit (`REGISTRATION_CREATED` fait au lot A ; `REGISTRATION_CANCELLED` fait au lot B ; reste le changement).
+- [ ] E-mails et notifications : *reportés en Phase 8* (points d'extension neutres `RegistrationCreatedHandler`, `RegistrationCancelledHandler`, `RegistrationSeriesChangedHandler`).
+- [x] Audit (`REGISTRATION_CREATED`, `REGISTRATION_CANCELLED`, `REGISTRATION_SERIES_CHANGED`, `REGISTRATION_CORRECTION`).
 
 ### Critères d'acceptation
-- Impossible de dépasser la capacité.
-- Impossible de créer deux inscriptions confirmées identiques.
-- Impossible de réserver deux séries qui se chevauchent pour le même compétiteur.
-- Changement de série atomique.
-- Une erreur ne laisse pas une inscription partiellement modifiée.
-- Les annulations restent historisées.
+- [x] Impossible de dépasser la capacité.
+- [x] Impossible de créer deux inscriptions confirmées identiques.
+- [x] Impossible de réserver deux séries qui se chevauchent pour le même compétiteur.
+- [x] Changement de série atomique.
+- [x] Une erreur ne laisse pas une inscription partiellement modifiée.
+- [x] Les annulations restent historisées.
+
+Phase 6 terminée, à l'exception des e-mails et notifications (Phase 8).
 
 ## Phase 7 — Présences et résultats
 

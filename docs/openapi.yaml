@@ -1869,7 +1869,7 @@ paths:
       tags: [Inscriptions]
       summary: Inscrit un compétiteur à une série
       description: |
-        `COMPETITOR` : s'inscrit lui-même (`user_id` absent ou égal à son identifiant ; tout autre `user_id` donne 403). `SPORTS_MANAGEMENT` : `user_id` obligatoire, compte compétiteur actif. Transaction avec verrous (compétition, série, compétiteur) ; contrôles de capacité et de chevauchement dans la transaction. Audit `REGISTRATION_CREATED`. Codes 422 (champ `code`, dans cet ordre de contrôle) : `REGISTRATION_USER_NOT_COMPETITOR`, `REGISTRATION_COMPETITOR_INACTIVE`, `REGISTRATION_NOT_OPEN`, `REGISTRATION_SERIES_CANCELLED`, `REGISTRATION_DUPLICATE`, `REGISTRATION_SERIES_FULL`, `REGISTRATION_OVERLAP`. Une validation de champ échoue en 422 sans `code`.
+        `COMPETITOR` : s'inscrit lui-même (`user_id` absent ou égal à son identifiant ; tout autre `user_id` donne 403). `SPORTS_MANAGEMENT` : `user_id` obligatoire, compte compétiteur actif. Transaction avec verrous (compétition, série, compétiteur) ; contrôles de capacité et de chevauchement dans la transaction. Audit `REGISTRATION_CREATED`. Codes 422 (champ `code`, dans cet ordre de contrôle) : `REGISTRATION_USER_NOT_COMPETITOR`, `REGISTRATION_COMPETITOR_INACTIVE`, `REGISTRATION_NOT_OPEN`, `REGISTRATION_SERIES_CANCELLED`, `REGISTRATION_DUPLICATE`, `REGISTRATION_SERIES_FULL`, `REGISTRATION_OVERLAP`. Après `REGISTRATIONS_CLOSED`, `REGISTRATION_NOT_OPEN` sauf correction exceptionnelle par la gestion sportive (`exceptional_correction=true`, `justification` ; audit `REGISTRATION_CORRECTION` ; `REGISTRATION_CORRECTION_NOT_APPLICABLE` si la compétition est ouverte, `REGISTRATION_CORRECTION_NOT_ALLOWED` si elle est terminée ou annulée). Une validation de champ échoue en 422 sans `code`.
       parameters:
         - { name: series, in: path, required: true, schema: { type: string, format: uuid } }
       security: [{ sessionCookie: [] }]
@@ -1931,7 +1931,7 @@ paths:
       tags: [Inscriptions]
       summary: Annule une inscription
       description: |
-        `COMPETITOR` : annule uniquement la sienne (motif `USER_REQUEST`, `comment` interdit) ; l'inscription d'un tiers donne 404. `SPORTS_MANAGEMENT` : annule celle d'un compétiteur (motif `MANAGEMENT_REQUEST`, `comment` interne facultatif, jamais exposé au compétiteur). Uniquement lorsque la compétition est `REGISTRATIONS_OPEN` (hors ouverture : correction exceptionnelle, hors lot B). La place est libérée immédiatement, la ligne est conservée en `CANCELLED` ; une réinscription crée une nouvelle ligne. Transaction avec verrous (compétition, série, compétiteur, inscription). Audit `REGISTRATION_CANCELLED`. Codes 422 (champ `code`) : `REGISTRATION_ALREADY_CANCELLED`, `REGISTRATION_NOT_OPEN`.
+        `COMPETITOR` : annule uniquement la sienne (motif `USER_REQUEST`, `comment` interdit) ; l'inscription d'un tiers donne 404. `SPORTS_MANAGEMENT` : annule celle d'un compétiteur (motif `MANAGEMENT_REQUEST`, `comment` interne facultatif, jamais exposé au compétiteur). Lorsque la compétition est `REGISTRATIONS_OPEN`. Après `REGISTRATIONS_CLOSED`, seule la gestion sportive peut annuler, par correction exceptionnelle (`exceptional_correction=true` et `justification`, audit supplémentaire `REGISTRATION_CORRECTION`, §7.9). La place est libérée immédiatement, la ligne est conservée en `CANCELLED` ; une réinscription crée une nouvelle ligne. Transaction avec verrous (compétition, série, compétiteur, inscription). Audit `REGISTRATION_CANCELLED`. Codes 422 (champ `code`) : `REGISTRATION_ALREADY_CANCELLED`, `REGISTRATION_NOT_OPEN`, `REGISTRATION_CORRECTION_NOT_APPLICABLE`, `REGISTRATION_CORRECTION_NOT_ALLOWED`.
       parameters:
         - { name: registration, in: path, required: true, schema: { type: string, format: uuid } }
       security: [{ sessionCookie: [] }]
@@ -1953,6 +1953,41 @@ paths:
               schema: { $ref: '#/components/schemas/Message' }
         '404':
           description: Inscription introuvable ou appartenant à un autre compétiteur.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Règle métier violée (champ `code`) ou validation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /registrations/{registration}/change:
+    post:
+      tags: [Inscriptions]
+      summary: Change la série d'une inscription
+      description: |
+        Changement atomique (§7.4) : annule l'inscription (motif `USER_REQUEST` si le compétiteur agit, `MANAGEMENT_REQUEST` sinon) et crée une nouvelle inscription liée par `previous_registration_id`. `COMPETITOR` : uniquement la sienne (404 sinon) ; `SPORTS_MANAGEMENT` : celle d'un compétiteur. La destination doit appartenir à la même compétition. Transaction avec verrous (compétition, séries par identifiant, compétiteur, inscription). Audit `REGISTRATION_SERIES_CHANGED` (et `REGISTRATION_CORRECTION` après clôture). Après `REGISTRATIONS_CLOSED` : correction exceptionnelle par la gestion sportive (`exceptional_correction=true` et `justification`). En cas d'échec, aucune modification. Codes 422 (champ `code`) : `REGISTRATION_CHANGE_DIFFERENT_COMPETITION`, `REGISTRATION_ALREADY_CANCELLED`, `REGISTRATION_COMPETITOR_INACTIVE`, `REGISTRATION_NOT_OPEN`, `REGISTRATION_CORRECTION_NOT_APPLICABLE`, `REGISTRATION_CORRECTION_NOT_ALLOWED`, `REGISTRATION_CHANGE_SAME_SERIES`, `REGISTRATION_SERIES_CANCELLED`, `REGISTRATION_DUPLICATE`, `REGISTRATION_SERIES_FULL`, `REGISTRATION_OVERLAP`.
+      parameters:
+        - { name: registration, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegistrationChangeRequest' }
+      responses:
+        '201':
+          description: Nouvelle inscription confirmée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegistrationEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Inscription ou série introuvable, ou appartenant à un autre compétiteur.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
@@ -2612,6 +2647,7 @@ components:
         id: { type: string, format: uuid }
         status: { type: string, enum: [CONFIRMED, CANCELLED] }
         attendance_status: { type: string, enum: [NOT_RECORDED, PRESENT, ABSENT] }
+        previous_registration_id: { type: string, format: uuid, nullable: true, description: "Inscription remplacée lors d'un changement de série" }
         created_at: { type: string, format: date-time }
         cancelled_at: { type: string, format: date-time, nullable: true }
         cancellation_reason: { type: string, nullable: true, enum: [USER_REQUEST, MANAGEMENT_REQUEST, SERIES_CANCELLED, COMPETITION_CANCELLED] }
@@ -2675,19 +2711,31 @@ components:
                     items:
                       type: object
                       properties:
-                        type: { type: string, enum: [REGISTERED, CANCELLED] }
+                        type: { type: string, enum: [REGISTERED, SERIES_CHANGED, CANCELLED] }
                         at: { type: string, format: date-time }
                         origin: { type: string, enum: [COMPETITOR, SPORTS_MANAGEMENT, SYSTEM] }
                         reason: { type: string, enum: [USER_REQUEST, MANAGEMENT_REQUEST, SERIES_CANCELLED, COMPETITION_CANCELLED] }
+                        replaced_by_series_change: { type: boolean, description: 'Annulation due à un changement de série' }
         meta: { type: object, description: "Pagination Laravel (current_page, per_page, total)" }
     RegistrationCancelRequest:
       type: object
       properties:
         comment: { type: string, maxLength: 1000, nullable: true, description: 'Commentaire interne, réservé à SPORTS_MANAGEMENT (interdit pour un compétiteur)' }
+        exceptional_correction: { type: boolean, description: 'Confirmation explicite de la correction exceptionnelle (§7.9) ; SPORTS_MANAGEMENT uniquement, compétition REGISTRATIONS_CLOSED uniquement' }
+        justification: { type: string, maxLength: 1000, description: 'Obligatoire avec exceptional_correction=true, interdite sinon' }
     RegistrationCreateRequest:
       type: object
       properties:
         user_id: { type: string, format: uuid, description: 'Obligatoire pour SPORTS_MANAGEMENT ; facultatif (et limité à soi-même) pour un compétiteur' }
+        exceptional_correction: { type: boolean, description: 'Confirmation explicite de la correction exceptionnelle (§7.9) ; SPORTS_MANAGEMENT uniquement, compétition REGISTRATIONS_CLOSED uniquement' }
+        justification: { type: string, maxLength: 1000, description: 'Obligatoire avec exceptional_correction=true, interdite sinon' }
+    RegistrationChangeRequest:
+      type: object
+      required: [series_id]
+      properties:
+        series_id: { type: string, format: uuid, description: 'Série de destination, de la même compétition' }
+        exceptional_correction: { type: boolean, description: 'Confirmation explicite de la correction exceptionnelle (§7.9) ; SPORTS_MANAGEMENT uniquement, compétition REGISTRATIONS_CLOSED uniquement' }
+        justification: { type: string, maxLength: 1000, description: 'Obligatoire avec exceptional_correction=true, interdite sinon' }
     SeriesEnvelope:
       type: object
       properties:

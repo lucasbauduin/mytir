@@ -18,7 +18,7 @@ class RegistrationHistoryResource extends RegistrationResource
     public function toArray(Request $request): array
     {
         $events = [[
-            'type' => 'REGISTERED',
+            'type' => $this->previous_registration_id !== null ? 'SERIES_CHANGED' : 'REGISTERED',
             'at' => $this->created_at->toIso8601String(),
             'origin' => $this->created_by === $this->user_id ? 'COMPETITOR' : 'SPORTS_MANAGEMENT',
         ]];
@@ -30,6 +30,7 @@ class RegistrationHistoryResource extends RegistrationResource
                 'at' => $this->cancelled_at->toIso8601String(),
                 'origin' => $reason->origin(),
                 'reason' => $reason->value,
+                'replaced_by_series_change' => $this->replacedBy()->exists(),
             ];
         }
 

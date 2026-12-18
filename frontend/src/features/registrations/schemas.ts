@@ -24,6 +24,7 @@ export const registrationSchema = z.object({
   id: z.string(),
   status: z.enum(['CONFIRMED', 'CANCELLED']),
   attendance_status: z.enum(['NOT_RECORDED', 'PRESENT', 'ABSENT']),
+  previous_registration_id: z.string().nullable().optional(),
   created_at: z.string(),
   cancelled_at: z.string().nullable().optional(),
   cancellation_reason: z.enum(reasons).nullable().optional(),
@@ -35,10 +36,11 @@ export const registrationSchema = z.object({
   events: z
     .array(
       z.object({
-        type: z.enum(['REGISTERED', 'CANCELLED']),
+        type: z.enum(['REGISTERED', 'SERIES_CHANGED', 'CANCELLED']),
         at: z.string(),
         origin: z.enum(['COMPETITOR', 'SPORTS_MANAGEMENT', 'SYSTEM']),
         reason: z.enum(reasons).optional(),
+        replaced_by_series_change: z.boolean().optional(),
       }),
     )
     .optional(),

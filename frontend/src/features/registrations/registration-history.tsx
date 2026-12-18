@@ -38,7 +38,7 @@ function HistoryItem({
       <ul className="text-muted-foreground flex flex-col pl-4 text-xs">
         {item.events?.map((event) => (
           <li key={event.type}>
-            {event.type === 'REGISTERED' ? 'Inscription' : 'Annulation'} le{' '}
+            {eventLabels[event.type](event.replaced_by_series_change)} le{' '}
             {formatDateTime(event.at)} · {originLabels[event.origin]}
             {event.reason ? ` · ${reasonLabels[event.reason]}` : ''}
           </li>
@@ -55,6 +55,13 @@ function HistoryItem({
       </ul>
     </li>
   )
+}
+
+const eventLabels = {
+  REGISTERED: () => 'Inscription',
+  SERIES_CHANGED: () => 'Inscription par changement de série',
+  CANCELLED: (replaced?: boolean) =>
+    replaced ? 'Annulation (changement de série)' : 'Annulation',
 }
 
 function HistoryList({

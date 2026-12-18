@@ -12,6 +12,14 @@ const messages: Record<string, string> = {
   REGISTRATION_DUPLICATE: 'Le compétiteur est déjà inscrit à cette série.',
   REGISTRATION_SERIES_FULL: 'La capacité de cette série est atteinte.',
   REGISTRATION_ALREADY_CANCELLED: 'Cette inscription est déjà annulée.',
+  REGISTRATION_CHANGE_SAME_SERIES:
+    'La nouvelle série doit être différente de la série actuelle.',
+  REGISTRATION_CHANGE_DIFFERENT_COMPETITION:
+    'La nouvelle série doit appartenir à la même compétition.',
+  REGISTRATION_CORRECTION_NOT_APPLICABLE:
+    'La correction exceptionnelle n’est possible que pour une compétition aux inscriptions closes.',
+  REGISTRATION_CORRECTION_NOT_ALLOWED:
+    'Aucune correction exceptionnelle n’est possible pour cette compétition.',
   REGISTRATION_OVERLAP:
     'Le compétiteur est déjà inscrit à une série qui chevauche celle-ci.',
 }

@@ -4,6 +4,7 @@ import { Card, CardContent, CardTitle } from '@/components/ui/card'
 import { apiErrorMessage } from '@/features/account/api-error-message'
 import { useCurrentUser } from '@/features/auth/use-auth'
 import { CompetitionDetails } from '@/features/competitions/competition-details'
+import { CompetitionLifecycleActions } from '@/features/competitions/competition-lifecycle-actions'
 import { CompetitionForm } from '@/features/competitions/competition-form'
 import { useCompetition } from '@/features/competitions/use-competitions'
 import { ApiError } from '@/services/api'
@@ -32,6 +33,14 @@ function CompetitionView({ id, manager }: { id: string; manager: boolean }) {
           <CompetitionDetails competition={competition.data} />
         </CardContent>
       </Card>
+      {manager && (
+        <Card>
+          <CardTitle>Statut</CardTitle>
+          <CardContent>
+            <CompetitionLifecycleActions competition={competition.data} />
+          </CardContent>
+        </Card>
+      )}
       {manager && (
         <Card>
           <CardTitle>Modifier</CardTitle>

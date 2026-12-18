@@ -88,14 +88,14 @@ Décisions validées : l'annulation des inscriptions futures d'un compétiteur d
 ## Phase 4 — Compétitions
 
 ### Travaux
-- [x] Lot A (socle) : tables `competitions` / `competition_disciplines`, création, modification et consultation (sans suppression), association aux disciplines, contrôle saison/date (`SeasonResolver`, `assertAcceptsCompetitions`), garde-fous `assertActive()`, visibilité des brouillons, audit, pages gestion et compétiteur. Colonnes `status` (défaut `DRAFT`) et `archived_at` préparées.
-- [ ] Lot B (cycle de vie) : statuts et transitions, publication, archivage, annulation.
+- [x] Lot A : CRUD autorisé des compétitions, association aux disciplines, contrôle saison/date, audit de création/modification.
+- [x] Lot B : statuts et transitions (service `CompetitionLifecycle`), publication, archivage/désarchivage, annulation, suppression d'un brouillon, audit, actions frontend.
 
 ### Critères d'acceptation
-- Une compétition en brouillon n'est pas visible aux compétiteurs.
-- Les transitions de statut respectent la machine à états.
-- L'annulation préserve les inscriptions et résultats historiques.
-- Les opérations sont auditées.
+- [x] Une compétition en brouillon n'est pas visible aux compétiteurs (lots A et B ; 404 y compris après retour en `DRAFT`).
+- [x] Les transitions de statut respectent la machine à états (matrice complète testée).
+- [x] L'annulation préserve les inscriptions et résultats historiques : aucune suppression, points d'extension prévus. *Reporté : l'annulation effective des séries et des inscriptions confirmées (Phases 5 et 6, `CompetitionCancellationHandler`) ; les conditions de passage à `FINISHED` de §8.3 (Phases 5 à 7, `CompetitionCompletionInspector`) ; le contrôle de séries/inscriptions pour le retour en brouillon et la suppression (`CompetitionRegistrationInspector`, `CompetitionHistoryInspector`).*
+- [x] Les opérations sont auditées.
 
 ## Phase 5 — Séries
 

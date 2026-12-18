@@ -1578,7 +1578,7 @@ paths:
       tags: [Compétitions]
       summary: Détail d'une compétition
       description: |
-        `SPORTS_MANAGEMENT` : toutes. `COMPETITOR` : seulement non `DRAFT` et non archivée ; sinon 404 (jamais 403, l'existence n'est pas révélée). Les champs `archived_at`, `created_by`, `created_at`, `updated_at`, `can_edit`, `can_edit_planning` ne sont exposés qu'à la gestion.
+        `SPORTS_MANAGEMENT` : toutes. `COMPETITOR` : seulement non `DRAFT` et non archivée ; sinon 404 (jamais 403, l'existence n'est pas révélée). Les champs `archived_at`, `created_by`, `created_at`, `updated_at`, `can_edit`, `can_edit_planning`, `allowed_transitions`, `can_archive`, `can_unarchive`, `can_delete` ne sont exposés qu'à la gestion.
       parameters:
         - { name: competition, in: path, required: true, schema: { type: string, format: uuid } }
       security: [{ sessionCookie: [] }]
@@ -1637,6 +1637,147 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+    delete:
+      tags: [Compétitions]
+      summary: Supprime un brouillon
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Uniquement un brouillon sans inscription ni donnée historique (`COMPETITION_DELETE_NOT_ALLOWED`). Audit `COMPETITION_DELETED`.
+      parameters:
+        - { name: competition, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204':
+          description: Supprimée.
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Compétition introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Règle métier violée (champ `code`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /competitions/{competition}/status:
+    post:
+      tags: [Compétitions]
+      summary: Change le statut d'une compétition
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Transitions validées uniquement : DRAFT→PUBLISHED ou CANCELLED ; PUBLISHED→REGISTRATIONS_OPEN ou DRAFT (sans inscription) ou CANCELLED ; REGISTRATIONS_OPEN→REGISTRATIONS_CLOSED ou CANCELLED ; REGISTRATIONS_CLOSED→REGISTRATIONS_OPEN ou FINISHED ou CANCELLED ; FINISHED et CANCELLED définitifs. Aucun changement automatique selon les dates. La publication exige au moins une discipline et n'envoie aucune annonce. L'annulation conserve inscriptions et résultats. Codes 422 : `COMPETITION_TRANSITION_NOT_ALLOWED`, `COMPETITION_PUBLISH_REQUIRES_DISCIPLINE`, `COMPETITION_DRAFT_HAS_REGISTRATIONS`, `COMPETITION_FINISH_CONDITIONS_UNMET`. Audit : `COMPETITION_PUBLISHED`, `COMPETITION_CANCELLED` ou `COMPETITION_STATUS_CHANGED` (ancien/nouveau statut).
+      parameters:
+        - { name: competition, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompetitionStatusRequest' }
+      responses:
+        '200':
+          description: Compétition mise à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompetitionEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Compétition introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Règle métier violée (champ `code`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /competitions/{competition}/archive:
+    post:
+      tags: [Compétitions]
+      summary: Archive une compétition
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Uniquement `FINISHED` ou `CANCELLED` (`COMPETITION_ARCHIVE_NOT_ALLOWED`, `COMPETITION_ALREADY_ARCHIVED`). Audit `COMPETITION_ARCHIVED`.
+      parameters:
+        - { name: competition, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Compétition mise à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompetitionEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Compétition introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Règle métier violée (champ `code`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /competitions/{competition}/unarchive:
+    post:
+      tags: [Compétitions]
+      summary: Désarchive une compétition
+      description: |
+        Réservé à `SPORTS_MANAGEMENT` (`COMPETITION_NOT_ARCHIVED` si non archivée). Audit `COMPETITION_UNARCHIVED`.
+      parameters:
+        - { name: competition, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Compétition mise à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompetitionEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Compétition introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Règle métier violée (champ `code`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
 components:
   securitySchemes:
     sessionCookie:
@@ -1672,11 +1813,16 @@ components:
         status: { type: string, enum: [INVITED, ACTIVE, DISABLED] }
         pending_email: { type: [string, 'null'], description: "Adresse en attente de validation (uniquement sur `/me`)." }
         category: { $ref: '#/components/schemas/CategoryResult', description: "Catégorie FFTir de la saison courante (uniquement sur `/me` et `/users/{user}`)." }
+    CompetitionStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [DRAFT, PUBLISHED, REGISTRATIONS_OPEN, REGISTRATIONS_CLOSED, FINISHED, CANCELLED] }
     ValidationOrCodedError:
       type: object
       properties:
         message: { type: string }
-        code: { type: string, description: "Code métier stable (ex. `COMPETITION_NOT_EDITABLE`, `COMPETITION_DATES_LOCKED`, `COMPETITION_DISCIPLINES_LOCKED`, `SEASON_INACTIVE`, `SEASON_RULES_LOCKED`, `SEASON_DATES_LOCKED`, `PERIOD_SPANS_SEASONS`, `PERIOD_NOT_IN_SEASON`, `PERIOD_INVALID`)." }
+        code: { type: string, description: "Code métier stable (ex. `COMPETITION_NOT_EDITABLE`, `COMPETITION_DATES_LOCKED`, `COMPETITION_DISCIPLINES_LOCKED`, `COMPETITION_TRANSITION_NOT_ALLOWED`, `COMPETITION_PUBLISH_REQUIRES_DISCIPLINE`, `COMPETITION_DRAFT_HAS_REGISTRATIONS`, `COMPETITION_FINISH_CONDITIONS_UNMET`, `COMPETITION_ARCHIVE_NOT_ALLOWED`, `COMPETITION_ALREADY_ARCHIVED`, `COMPETITION_NOT_ARCHIVED`, `COMPETITION_DELETE_NOT_ALLOWED`, `SEASON_INACTIVE`, `SEASON_RULES_LOCKED`, `SEASON_DATES_LOCKED`, `PERIOD_SPANS_SEASONS`, `PERIOD_NOT_IN_SEASON`, `PERIOD_INVALID`)." }
         errors: { type: object, additionalProperties: { type: array, items: { type: string } } }
     Season:
       type: object
@@ -2021,6 +2167,10 @@ components:
         updated_at: { type: string, format: date-time, description: Gestion uniquement }
         can_edit: { type: boolean, description: 'Gestion uniquement : nom, description et stand modifiables' }
         can_edit_planning: { type: boolean, description: 'Gestion uniquement : dates et disciplines modifiables' }
+        allowed_transitions: { type: array, items: { type: string, enum: [DRAFT, PUBLISHED, REGISTRATIONS_OPEN, REGISTRATIONS_CLOSED, FINISHED, CANCELLED] }, description: 'Gestion uniquement : statuts cibles autorisés depuis le statut courant' }
+        can_archive: { type: boolean, description: 'Gestion uniquement' }
+        can_unarchive: { type: boolean, description: 'Gestion uniquement' }
+        can_delete: { type: boolean, description: 'Gestion uniquement : brouillon sans inscription ni historique' }
     CompetitionEnvelope:
       type: object
       properties:

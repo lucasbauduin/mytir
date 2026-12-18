@@ -68,6 +68,10 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
     Route::middleware('role:SPORTS_MANAGEMENT')->group(function () {
         Route::post('/competitions', [CompetitionController::class, 'store'])->name('competitions.store');
         Route::patch('/competitions/{competition}', [CompetitionController::class, 'update'])->name('competitions.update');
+        Route::post('/competitions/{competition}/status', [CompetitionController::class, 'changeStatus'])->name('competitions.status');
+        Route::post('/competitions/{competition}/archive', [CompetitionController::class, 'archive'])->name('competitions.archive');
+        Route::post('/competitions/{competition}/unarchive', [CompetitionController::class, 'unarchive'])->name('competitions.unarchive');
+        Route::delete('/competitions/{competition}', [CompetitionController::class, 'destroy'])->name('competitions.destroy');
     });
 
     Route::middleware('role:SPORTS_MANAGEMENT')->group(function () {

@@ -43,6 +43,10 @@ export const competitionSchema = z.object({
   archived_at: z.string().nullable().optional(),
   can_edit: z.boolean().optional(),
   can_edit_planning: z.boolean().optional(),
+  allowed_transitions: z.array(z.enum(competitionStatuses)).optional(),
+  can_archive: z.boolean().optional(),
+  can_unarchive: z.boolean().optional(),
+  can_delete: z.boolean().optional(),
 })
 export type Competition = z.infer<typeof competitionSchema>
 export const competitionResponseSchema = z.object({ data: competitionSchema })

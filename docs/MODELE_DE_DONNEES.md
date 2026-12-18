@@ -195,6 +195,8 @@ Contraintes :
 - Pas de suppression physique si des associations historiques existent.
 - Le statut doit appartenir aux valeurs définies dans `REGLES_METIER.md`.
 
+Lot B : aucune migration ; `status` et `archived_at` sont pilotés par `CompetitionLifecycle` (REGLES_METIER §5.7). La suppression d'un brouillon retire d'abord ses lignes `competition_disciplines` (clés étrangères `RESTRICT`).
+
 Implémentation (Phase 4, lot A) : `CHECK (start_date <= end_date)`, `CHECK` sur les valeurs de `status` (défaut `DRAFT`), clés étrangères `RESTRICT` (stand, saison, `created_by`). Le contrôle « entièrement comprise dans la saison » est appliqué par `SeasonResolver` dans l'Action, non par une contrainte SQL.
 
 ### 3.9 `competition_disciplines`

@@ -237,7 +237,7 @@ Une compétition avec inscriptions ou données historiques ne peut pas être sup
 Décisions validées :
 - Modifications selon le statut : tout est modifiable en brouillon ; ensuite nom, description et stand restent modifiables ; dates et disciplines ne le sont qu'en brouillon ou publié sans inscription ; plus rien en `FINISHED` / `CANCELLED`. Codes d'erreur 422 : `COMPETITION_NOT_EDITABLE`, `COMPETITION_DATES_LOCKED`, `COMPETITION_DISCIPLINES_LOCKED`. L'existence d'inscriptions passe par `CompetitionRegistrationInspector` (renvoie `false` jusqu'à la Phase 6).
 - Visibilité : la gestion voit tout ; les compétiteurs ne voient ni les brouillons ni les archivées (404 y compris en accès direct) ; les compétitions `CANCELLED` non archivées leur restent visibles avec leur statut.
-- L'archivage (réservé à `FINISHED` / `CANCELLED`) et l'annulation relèvent du lot B.
+- L'archivage (réservé à `FINISHED` / `CANCELLED`) et l'annulation sont livrés au lot B (§5.7).
 - Les dates passées sont autorisées à la création par la gestion.
 - La saison est calculée par `SeasonResolver` : refus 422 si la compétition est à cheval sur deux saisons, hors saison, ou si la saison est inactive.
 - `assertActive()` est appliqué aux disciplines et stands lors d'une création ou d'un ajout ; une discipline ou un stand devenu inactif reste visible et associé.
@@ -247,13 +247,31 @@ Défauts proposés, à confirmer :
 1. Une liste de disciplines vide est admise en brouillon.
 2. Le retrait d'une discipline suit les règles d'édition ; ses liens avec séries et inscriptions seront contrôlés en Phases 5 et 6.
 3. La saison inactive est contrôlée à la création et lorsque les dates changent de saison.
-4. Pas de suppression (`DELETE`) de compétition au lot A.
+4. Pas de suppression (`DELETE`) de compétition au lot A (ajoutée au lot B, §5.7).
 5. `PATCH` : `discipline_ids` est la liste complète.
 6. Pas d'unicité du nom.
 7. Archivées exclues par défaut côté gestion (`archived=exclude|include|only`).
 8. Tri par `start_date` décroissante.
 
 Limite connue : la sérialisation concurrente (ordre de verrouillage saison → stand → disciplines) est vérifiée par l'ordre des requêtes `FOR UPDATE`, car les tests sous `RefreshDatabase` ne permettent pas deux connexions réellement concurrentes.
+
+### 5.7 Mise en œuvre Phase 4, lot B (cycle de vie)
+
+Un service unique, `CompetitionLifecycle`, applique la machine à états (`CompetitionStatus::allowedTargets()`) : chaque opération verrouille la compétition (`FOR UPDATE`), relit son état dans la transaction, puis écrit l'audit dans la même transaction. Seule la gestion sportive peut agir (403 pour un compétiteur). Aucun changement automatique selon les dates. Toute transition hors table, y compris vers le même statut, est refusée en 422.
+
+Endpoints : `POST /api/v1/competitions/{id}/status` (corps `{status}`), `POST …/archive`, `POST …/unarchive`, `DELETE …/{id}`. Codes 422 : `COMPETITION_TRANSITION_NOT_ALLOWED`, `COMPETITION_PUBLISH_REQUIRES_DISCIPLINE`, `COMPETITION_DRAFT_HAS_REGISTRATIONS`, `COMPETITION_FINISH_CONDITIONS_UNMET`, `COMPETITION_ARCHIVE_NOT_ALLOWED`, `COMPETITION_ALREADY_ARCHIVED`, `COMPETITION_NOT_ARCHIVED`, `COMPETITION_DELETE_NOT_ALLOWED`.
+
+Défauts retenus (proposés par l'agent, à confirmer par le propriétaire) :
+1. **Publication** : exige au moins une discipline associée. La publication n'envoie aucune annonce (l'annonce par e-mail est une opération distincte, Phase 8).
+2. **Retour en `DRAFT`** : refusé dès qu'une inscription existe (point d'extension `CompetitionRegistrationInspector`).
+3. **`FINISHED`** : les conditions de §8.3 portent sur séries, présences et résultats, qui n'existent qu'aux Phases 5 à 7. Le contrat `CompetitionCompletionInspector` les contrôlera ; tant qu'il n'est pas implémenté, le passage est autorisé. Aucune condition fondée sur les dates.
+4. **Annulation** : sans motif obligatoire. Elle ne supprime ni ne modifie aucune inscription ni aucun résultat. L'annulation des séries et des inscriptions confirmées (§5.4) sera réalisée par `CompetitionCancellationHandler` (Phases 5 et 6), appelé dans la même transaction ; notifications et e-mails relèvent de la Phase 8. Une compétition annulée non archivée reste visible des compétiteurs.
+5. **Archivage** (`archived_at`) : uniquement depuis `FINISHED` ou `CANCELLED`, réversible par la gestion ; une compétition archivée est masquée des compétiteurs (404) et des listes par défaut de la gestion.
+6. **Suppression physique** : uniquement un brouillon sans inscription ni donnée historique (`CompetitionHistoryInspector` pour les séries à venir) ; ses liens avec les disciplines sont supprimés avec lui. La suppression est auditée (`COMPETITION_DELETED`).
+7. Aucune réauthentification n'est exigée (hors liste de §2.0.1).
+8. **Audit** : `COMPETITION_PUBLISHED`, `COMPETITION_CANCELLED`, `COMPETITION_STATUS_CHANGED` (ancien et nouveau `status`), `COMPETITION_ARCHIVED`, `COMPETITION_UNARCHIVED`, `COMPETITION_DELETED`. Rien n'est journalisé lorsqu'une opération est refusée.
+
+La représentation API pour la gestion expose `allowed_transitions`, `can_archive`, `can_unarchive` et `can_delete` ; le serveur reste l'unique arbitre.
 
 ## 6. Séries
 

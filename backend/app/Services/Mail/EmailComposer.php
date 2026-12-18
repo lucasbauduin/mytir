@@ -3,13 +3,16 @@
 namespace App\Services\Mail;
 
 use App\Enums\EmailType;
+use App\Enums\NewsStatus;
 use App\Enums\UserStatus;
 use App\Mail\EmailChangedNoticeMail;
 use App\Mail\EmailChangeMail;
 use App\Mail\InvitationMail;
+use App\Mail\NewsAnnouncementMail;
 use App\Mail\PasswordResetMail;
 use App\Models\EmailChangeRequest;
 use App\Models\EmailLog;
+use App\Models\News;
 use App\Models\User;
 use App\Models\UserInvitation;
 use Illuminate\Mail\Mailable;
@@ -29,6 +32,7 @@ class EmailComposer
             EmailType::PasswordReset => $this->passwordReset($payload),
             EmailType::EmailChangeConfirmation => $this->emailChange($payload),
             EmailType::EmailChangedNotice => $this->emailChangedNotice($payload),
+            EmailType::NewsAnnouncement => $this->newsAnnouncement($payload),
         };
     }
 
@@ -80,5 +84,18 @@ class EmailComposer
         $user = User::find($payload['user_id'] ?? 0);
 
         return $user === null ? null : new EmailChangedNoticeMail($user, (string) $payload['new_email']);
+    }
+
+    /** @param  array<string, mixed>  $payload */
+    private function newsAnnouncement(array $payload): ?Mailable
+    {
+        $user = User::find($payload['user_id'] ?? 0);
+        $news = News::find($payload['news_id'] ?? 0);
+
+        if ($user === null || ! $user->isActive() || $news === null || $news->status === NewsStatus::Draft) {
+            return null;
+        }
+
+        return new NewsAnnouncementMail($user, $news, config('account.frontend_url').'/actualites/'.$news->uuid);
     }
 }

@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\LoginHistoryController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MeSessionController;
+use App\Http\Controllers\Api\V1\NewsController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\ProfileSecurityController;
@@ -70,6 +71,18 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
         Route::post('/{user}/deactivate', [UserAccountController::class, 'deactivate'])->name('users.deactivate');
         Route::post('/{user}/reactivate', [UserAccountController::class, 'reactivate'])->name('users.reactivate');
         Route::get('/{user}/category', UserCategoryController::class)->name('users.category');
+    });
+
+    Route::get('/news', [NewsController::class, 'index'])->name('news.index');
+    Route::get('/news/{news}', [NewsController::class, 'show'])->name('news.show');
+    Route::middleware('role:SPORTS_MANAGEMENT')->group(function () {
+        Route::post('/news', [NewsController::class, 'store'])->name('news.store');
+        Route::patch('/news/{news}', [NewsController::class, 'update'])->name('news.update');
+        Route::post('/news/{news}/publish', [NewsController::class, 'publish'])->name('news.publish');
+        Route::post('/news/{news}/unpublish', [NewsController::class, 'unpublish'])->name('news.unpublish');
+        Route::post('/news/{news}/archive', [NewsController::class, 'archive'])->name('news.archive');
+        Route::post('/news/{news}/republish', [NewsController::class, 'republish'])->name('news.republish');
+        Route::delete('/news/{news}', [NewsController::class, 'destroy'])->name('news.destroy');
     });
 
     Route::get('/competitions', [CompetitionController::class, 'index'])->name('competitions.index');

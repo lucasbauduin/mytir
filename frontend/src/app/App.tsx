@@ -18,6 +18,8 @@ import { HomePage } from '@/pages/home-page'
 import { InvitationPage } from '@/pages/invitation-page'
 import { LoginHistoryPage } from '@/pages/login-history-page'
 import { LoginPage } from '@/pages/login-page'
+import { NewsDetailPage } from '@/pages/news-detail-page'
+import { NewsPage } from '@/pages/news-page'
 import { NotificationsPage } from '@/pages/notifications-page'
 import { MyRegistrationsPage } from '@/pages/my-registrations-page'
 import { RegistrationsPage } from '@/pages/registrations-page'
@@ -76,6 +78,8 @@ export default function App() {
               <Route path="/disciplines" element={<DisciplinesPage />} />
               <Route path="/stands" element={<ShootingRangesPage />} />
               <Route path="/parametres-club" element={<ClubSettingsPage />} />
+              <Route path="/actualites" element={<NewsPage />} />
+              <Route path="/actualites/:id" element={<NewsDetailPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/journal-emails" element={<EmailLogsPage />} />
             </Route>

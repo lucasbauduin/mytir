@@ -16,7 +16,7 @@ class EmailLog extends Model
 
     protected $hidden = ['id'];
 
-    protected $fillable = ['user_id', 'recipient', 'subject', 'type', 'status', 'error_message', 'attempt_count', 'sent_at'];
+    protected $fillable = ['user_id', 'news_id', 'recipient', 'subject', 'type', 'status', 'error_message', 'attempt_count', 'sent_at'];
 
     protected function casts(): array
     {

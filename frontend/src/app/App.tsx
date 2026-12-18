@@ -4,6 +4,7 @@ import { AppProviders } from '@/app/providers'
 import { ProtectedRoute } from '@/features/auth/protected-route'
 import { AppLayout } from '@/layouts/app-layout'
 import { ActivationPage } from '@/pages/activation-page'
+import { ClubSettingsPage } from '@/pages/club-settings-page'
 import { DisciplinesPage } from '@/pages/disciplines-page'
 import { AgeCategoriesPage } from '@/pages/age-categories-page'
 import { EmailChangePage } from '@/pages/email-change-page'
@@ -48,6 +49,7 @@ export default function App() {
               <Route path="/categories" element={<AgeCategoriesPage />} />
               <Route path="/disciplines" element={<DisciplinesPage />} />
               <Route path="/stands" element={<ShootingRangesPage />} />
+              <Route path="/parametres-club" element={<ClubSettingsPage />} />
             </Route>
           </Route>
         </Routes>

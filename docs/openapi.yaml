@@ -1456,6 +1456,61 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
+  /club-settings:
+    get:
+      tags: [Paramètres du club]
+      summary: Paramètres du club
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Ligne unique, toujours présente (valeur initiale : nom « Club de tir », autres champs vides).
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Paramètres.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClubSettingEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+    patch:
+      tags: [Paramètres du club]
+      summary: Modifie les paramètres du club
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Mise à jour partielle ; les chaînes sont rognées et une chaîne vide devient `null` (sauf `club_name`, obligatoire). Audité (`CLUB_SETTINGS_UPDATED`, anciennes/nouvelles valeurs des champs modifiés ; aucune entrée si rien ne change). Pas de création ni de suppression : la ligne est unique.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClubSettingRequest' }
+      responses:
+        '200':
+          description: Paramètres mis à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClubSettingEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
 components:
   securitySchemes:
     sessionCookie:
@@ -1594,6 +1649,30 @@ components:
         postal_code: { type: string, maxLength: 20 }
         city: { type: string, maxLength: 120 }
         additional_info: { type: [string, 'null'], maxLength: 5000 }
+    ClubSetting:
+      type: object
+      required: [club_name, address, postal_code, city, contact_email, phone, updated_at]
+      properties:
+        club_name: { type: string, maxLength: 150 }
+        address: { type: [string, 'null'], maxLength: 255 }
+        postal_code: { type: [string, 'null'], maxLength: 20 }
+        city: { type: [string, 'null'], maxLength: 120 }
+        contact_email: { type: [string, 'null'], format: email, maxLength: 255 }
+        phone: { type: [string, 'null'], maxLength: 30 }
+        updated_at: { type: string, format: date-time }
+    ClubSettingEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/ClubSetting' }
+    ClubSettingRequest:
+      type: object
+      properties:
+        club_name: { type: string, minLength: 1, maxLength: 150 }
+        address: { type: [string, 'null'], maxLength: 255 }
+        postal_code: { type: [string, 'null'], maxLength: 20 }
+        city: { type: [string, 'null'], maxLength: 120 }
+        contact_email: { type: [string, 'null'], format: email, maxLength: 255 }
+        phone: { type: [string, 'null'], maxLength: 30 }
     CategoryRule:
       type: object
       required: [id, code, sex, min_birth_date, max_birth_date, age_category]

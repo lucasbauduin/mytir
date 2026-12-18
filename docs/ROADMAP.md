@@ -78,12 +78,12 @@ Décisions validées : l'annulation des inscriptions futures d'un compétiteur d
 ### Travaux
 - [x] Lot A : saisons, catégories et règles par saison, calcul automatique de saison, calcul de catégorie.
 - [x] Lot B : disciplines et stands de tir (CRUD, activation/désactivation, audit, garde-fou `assertActive()` pour la Phase 4).
-- [ ] Lot C : paramètres du club.
+- [x] Lot C : paramètres du club (ligne unique garantie par `CHECK (id = 1)`, consultation/modification par la gestion sportive, audit des anciennes/nouvelles valeurs, service `ClubSettings` réutilisable en Phase 8).
 
 ### Critères d'acceptation
-- Une compétition ne peut pas traverser deux saisons.
-- Les règles historiques restent consultables.
-- Une discipline ou un stand désactivé reste référencé dans l'historique.
+- Une compétition ne peut pas traverser deux saisons. *Socle livré (lot A : `SeasonResolver` refuse les périodes à cheval ou hors saison) ; l'application à une compétition réelle dépend de la table `competitions` et est reportée en Phase 4 (« Contrôle saison/date »).*
+- Les règles historiques restent consultables (lot A).
+- Une discipline ou un stand désactivé reste référencé dans l'historique. *Désactivation sans suppression et garde-fou `assertActive()` livrés (lot B) ; le maintien effectif des références dépend des tables `competitions` / `series` (Phase 4).*
 
 ## Phase 4 — Compétitions
 

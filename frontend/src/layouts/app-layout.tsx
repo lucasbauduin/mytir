@@ -17,8 +17,16 @@ export function AppLayout() {
           <Link to="/competitions" className="underline">
             Compétitions
           </Link>
+          {user?.role === 'COMPETITOR' && (
+            <Link to="/mes-inscriptions" className="underline">
+              Mes inscriptions
+            </Link>
+          )}
           {user?.role === 'SPORTS_MANAGEMENT' && (
             <>
+              <Link to="/inscriptions" className="underline">
+                Inscriptions
+              </Link>
               <Link to="/comptes" className="underline">
                 Comptes
               </Link>

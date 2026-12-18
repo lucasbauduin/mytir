@@ -444,6 +444,17 @@ La gestion sportive peut modifier la présence jusqu'à la fin de la compétitio
 
 Toute modification de présence est tracée avec ancienne valeur, nouvelle valeur, auteur et horodatage.
 
+### 8.1.1 Mise en œuvre Phase 7, lot A (présences et émargement) — décisions validées
+
+- La présence se saisit pour une inscription `CONFIRMED` d'une série non annulée, **uniquement lorsque la compétition est `REGISTRATIONS_CLOSED`** (pas pendant `REGISTRATIONS_OPEN`, sans contrainte horaire). Une compétition `FINISHED` ou `CANCELLED`, une série annulée ou une inscription annulée ne sont plus modifiables.
+- Saisie par la gestion sportive uniquement, une inscription à la fois (pas de saisie en masse en V1) : `PATCH /api/v1/registrations/{registration}/attendance`. Retour vers `NOT_RECORDED` autorisé. Une valeur identique est un no-op sans audit.
+- Transaction avec verrous (compétition, série, inscription) ; audit `ATTENDANCE_UPDATED` (ancienne et nouvelle valeur, auteur, horodatage).
+- Codes 422 : `ATTENDANCE_COMPETITION_CANCELLED`, `ATTENDANCE_COMPETITION_FINISHED`, `ATTENDANCE_SERIES_CANCELLED`, `ATTENDANCE_REGISTRATION_CANCELLED`, `ATTENDANCE_NOT_OPEN`, `ATTENDANCE_RESULT_EXISTS`.
+- Quitter `PRESENT` sera refusé (`ATTENDANCE_RESULT_EXISTS`) si un résultat existe : le contrôle passe par le contrat `RegistrationResultInspector` (implémentation neutre au lot A, remplacée au lot B avec la table `results`).
+- Liste des participants : `GET /api/v1/series/{series}/participants` (inscriptions confirmées, triées par nom et prénom).
+- Feuille d'émargement : `GET /api/v1/series/{series}/attendance-sheet` et page HTML imprimable de l'interface ; disponible uniquement pour une compétition `REGISTRATIONS_CLOSED` ou `FINISHED` et une série non annulée (`ATTENDANCE_SHEET_NOT_AVAILABLE` sinon). Colonnes : nom, prénom, licence, discipline, série (date et plage horaire), signature/présence ; inscriptions annulées exclues. Ni PDF ni export.
+- Les changements de présence ne sont pas ajoutés à « Mon historique » (§13) en V1.
+
 ### 8.2 Résultats
 
 - Score numérique `DECIMAL(8,2)`.

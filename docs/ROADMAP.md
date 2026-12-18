@@ -155,6 +155,8 @@ Phase 6 terminée, à l'exception des e-mails et notifications (Phase 8).
 - Conditions de fin de compétition.
 - Audit des changements de présence et résultats.
 
+Découpage en deux lots. **Lot A (présences et émargement) : réalisé** — liste des participants, saisie de présence et audit, feuille d'émargement imprimable (REGLES_METIER §8.1.1). **Lot B** : résultats, consultation, conditions de fin `FINISHED`.
+
 ### Critères d'acceptation
 - Un résultat n'est possible que pour `PRESENT`.
 - Un résultat est visible uniquement par son propriétaire côté compétiteur.

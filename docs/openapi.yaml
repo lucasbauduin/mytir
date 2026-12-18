@@ -17,6 +17,7 @@ tags:
   - name: Profil
   - name: Séries
   - name: Inscriptions
+  - name: Présences
 paths:
   /health:
     get:
@@ -2017,6 +2018,111 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
+  /series/{series}/participants:
+    get:
+      tags: [Présences]
+      summary: Participants d'une série avec leur présence (gestion sportive)
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Inscriptions `CONFIRMED` de la série, triées par nom puis prénom ; les inscriptions annulées sont exclues. `meta.attendance_open` vaut `true` lorsque la présence est saisissable (compétition `REGISTRATIONS_CLOSED`, série non annulée).
+      parameters:
+        - { name: series, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Participants.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttendanceParticipantList' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+  /registrations/{registration}/attendance:
+    patch:
+      tags: [Présences]
+      summary: Saisit la présence d'une inscription (gestion sportive)
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`, une inscription à la fois. Transaction avec verrous (compétition, série, inscription). Autorisé uniquement pour une inscription `CONFIRMED` d'une série non annulée, lorsque la compétition est `REGISTRATIONS_CLOSED`. Une valeur identique est un no-op sans audit. Audit `ATTENDANCE_UPDATED` (ancienne et nouvelle valeur). Codes 422 (champ `code`, dans cet ordre de contrôle) : `ATTENDANCE_COMPETITION_CANCELLED`, `ATTENDANCE_COMPETITION_FINISHED`, `ATTENDANCE_SERIES_CANCELLED`, `ATTENDANCE_REGISTRATION_CANCELLED`, `ATTENDANCE_NOT_OPEN`, `ATTENDANCE_RESULT_EXISTS` (quitter `PRESENT` alors qu'un résultat existe ; actif à partir du lot B). Une valeur invalide échoue en 422 sans `code`.
+      parameters:
+        - { name: registration, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttendanceUpdateRequest' }
+      responses:
+        '200':
+          description: Présence enregistrée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttendanceUpdateEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Règle métier violée (champ `code`) ou validation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /series/{series}/attendance-sheet:
+    get:
+      tags: [Présences]
+      summary: Données de la feuille d'émargement d'une série (gestion sportive)
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Disponible lorsque la compétition est `REGISTRATIONS_CLOSED` ou `FINISHED` et que la série n'est pas annulée ; sinon 422 `ATTENDANCE_SHEET_NOT_AVAILABLE`. Inscriptions annulées exclues. L'impression est assurée par l'interface (page HTML), sans PDF ni export.
+      parameters:
+        - { name: series, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Feuille.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttendanceSheetEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Feuille non disponible (`ATTENDANCE_SHEET_NOT_AVAILABLE`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
   /series/{series}/registrations/history:
     get:
       tags: [Inscriptions]
@@ -2687,6 +2793,66 @@ components:
             first_name: { type: string }
             last_name: { type: string }
         cancellation_comment: { type: string, nullable: true, description: 'Gestion uniquement (commentaire interne)' }
+    AttendanceStatus:
+      type: string
+      enum: [NOT_RECORDED, PRESENT, ABSENT]
+    AttendanceUpdateRequest:
+      type: object
+      required: [attendance_status]
+      properties:
+        attendance_status: { $ref: '#/components/schemas/AttendanceStatus' }
+    AttendanceUpdateEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            registration_id: { type: string, format: uuid }
+            attendance_status: { $ref: '#/components/schemas/AttendanceStatus' }
+    AttendanceParticipantList:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              registration_id: { type: string, format: uuid }
+              attendance_status: { $ref: '#/components/schemas/AttendanceStatus' }
+              competitor:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  first_name: { type: string }
+                  last_name: { type: string }
+                  license_number: { type: string, nullable: true }
+        meta:
+          type: object
+          properties:
+            attendance_open: { type: boolean }
+    AttendanceSheetEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            competition: { type: object, properties: { id: { type: string, format: uuid }, name: { type: string } } }
+            discipline: { type: object, properties: { id: { type: string, format: uuid }, name: { type: string } } }
+            series:
+              type: object
+              properties:
+                id: { type: string, format: uuid }
+                date: { type: string, format: date }
+                start_time: { type: string, example: '09:00' }
+                end_time: { type: string, example: '10:00' }
+            participants:
+              type: array
+              items:
+                type: object
+                properties:
+                  last_name: { type: string }
+                  first_name: { type: string }
+                  license_number: { type: string, nullable: true }
     RegistrationEnvelope:
       type: object
       properties:

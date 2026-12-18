@@ -88,14 +88,8 @@ Décisions validées : l'annulation des inscriptions futures d'un compétiteur d
 ## Phase 4 — Compétitions
 
 ### Travaux
-- CRUD autorisé des compétitions.
-- Association aux disciplines.
-- Statuts et transitions.
-- Publication.
-- Archivage.
-- Annulation.
-- Contrôle saison/date.
-- Audit.
+- [x] Lot A (socle) : tables `competitions` / `competition_disciplines`, création, modification et consultation (sans suppression), association aux disciplines, contrôle saison/date (`SeasonResolver`, `assertAcceptsCompetitions`), garde-fous `assertActive()`, visibilité des brouillons, audit, pages gestion et compétiteur. Colonnes `status` (défaut `DRAFT`) et `archived_at` préparées.
+- [ ] Lot B (cycle de vie) : statuts et transitions, publication, archivage, annulation.
 
 ### Critères d'acceptation
 - Une compétition en brouillon n'est pas visible aux compétiteurs.

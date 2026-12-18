@@ -14,6 +14,9 @@ export function AppLayout() {
           <Link to="/profil" className="underline">
             {user ? `${user.first_name} ${user.last_name}` : 'Mon profil'}
           </Link>
+          <Link to="/competitions" className="underline">
+            Compétitions
+          </Link>
           {user?.role === 'SPORTS_MANAGEMENT' && (
             <>
               <Link to="/comptes" className="underline">

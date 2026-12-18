@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AccountActivationController;
 use App\Http\Controllers\Api\V1\AgeCategoryController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ClubSettingController;
+use App\Http\Controllers\Api\V1\CompetitionController;
 use App\Http\Controllers\Api\V1\DisciplineController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\InvitationController;
@@ -60,6 +61,13 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
         Route::post('/{user}/deactivate', [UserAccountController::class, 'deactivate'])->name('users.deactivate');
         Route::post('/{user}/reactivate', [UserAccountController::class, 'reactivate'])->name('users.reactivate');
         Route::get('/{user}/category', UserCategoryController::class)->name('users.category');
+    });
+
+    Route::get('/competitions', [CompetitionController::class, 'index'])->name('competitions.index');
+    Route::get('/competitions/{competition}', [CompetitionController::class, 'show'])->name('competitions.show');
+    Route::middleware('role:SPORTS_MANAGEMENT')->group(function () {
+        Route::post('/competitions', [CompetitionController::class, 'store'])->name('competitions.store');
+        Route::patch('/competitions/{competition}', [CompetitionController::class, 'update'])->name('competitions.update');
     });
 
     Route::middleware('role:SPORTS_MANAGEMENT')->group(function () {

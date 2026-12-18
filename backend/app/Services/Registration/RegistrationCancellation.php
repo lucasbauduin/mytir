@@ -20,7 +20,7 @@ class RegistrationCancellation
     public function __construct(private readonly AuditTrail $audit) {}
 
     /** Annule une inscription déjà verrouillée et confirmée. */
-    public function cancel(Registration $registration, User $actor, RegistrationCancellationReason $reason, ?string $comment = null, ?string $description = null, bool $audit = true): void
+    public function cancel(Registration $registration, User $actor, RegistrationCancellationReason $reason, ?string $comment = null, ?string $description = null, bool $audit = true, bool $automatic = false): void
     {
         $registration->loadMissing('series', 'user');
 
@@ -46,7 +46,9 @@ class RegistrationCancellation
                 'series_id' => $registration->series->uuid,
                 'cancelled_by' => $actor->uuid,
                 'comment' => $registration->cancellation_comment,
+                'automatic' => $automatic ?: null,
             ], fn ($v) => $v !== null),
+            $registration->user,
         );
     }
 
@@ -65,7 +67,7 @@ class RegistrationCancellation
             ->get();
 
         foreach ($registrations as $registration) {
-            $this->cancel($registration, $actor, $reason, null, $description);
+            $this->cancel($registration, $actor, $reason, null, $description, automatic: true);
         }
 
         return $registrations;

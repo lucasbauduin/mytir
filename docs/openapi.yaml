@@ -2275,6 +2275,34 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
+  /me/history:
+    get:
+      tags: [Journal d'audit]
+      summary: Mon historique (vue personnelle)
+      description: |
+        Accessible à tout compte authentifié actif ; ne renvoie que les événements dont il est le sujet, plus récents d'abord. Événements retenus : inscription confirmée, changement de série, annulation, résultat saisi ou corrigé (les présences et le journal complet n'y figurent pas). `origin` vaut `COMPETITOR` (« Vous »), `SPORTS_MANAGEMENT` (« Gestion sportive », sans nom ni identité du gestionnaire) ou `SYSTEM` (« Système », annulations automatiques). Aucune valeur brute ni identifiant interne n'est exposé. Les périodes `from`/`to` sont des dates inclusives en heure `Europe/Paris` ; `occurred_at` est restitué en `Europe/Paris` avec son décalage.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Liste paginée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyHistoryCollection' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Filtres invalides.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
   /series/{series}/participants:
     get:
       tags: [Présences]
@@ -3145,6 +3173,31 @@ components:
         data:
           type: array
           items: { $ref: '#/components/schemas/AuditLog' }
+        links: { type: object }
+        meta: { type: object }
+    MyHistoryEvent:
+      type: object
+      required: [id, type, type_label, occurred_at, origin, origin_label, detail, competition_name, discipline_name, series_date, series_start_time, series_end_time, score]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [REGISTRATION_CREATED, REGISTRATION_SERIES_CHANGED, REGISTRATION_CANCELLED, RESULT_RECORDED, RESULT_CORRECTED] }
+        type_label: { type: string, example: Inscription confirmée }
+        occurred_at: { type: string, format: date-time, description: Heure Europe/Paris avec décalage. }
+        origin: { type: string, enum: [COMPETITOR, SPORTS_MANAGEMENT, SYSTEM] }
+        origin_label: { type: string, enum: [Vous, Gestion sportive, Système] }
+        detail: { type: [string, 'null'], description: Motif lisible d'une annulation. }
+        competition_name: { type: [string, 'null'], description: Null si la série n'est plus résolvable. }
+        discipline_name: { type: [string, 'null'] }
+        series_date: { type: [string, 'null'], format: date }
+        series_start_time: { type: [string, 'null'], example: '09:00' }
+        series_end_time: { type: [string, 'null'], example: '10:00' }
+        score: { type: [string, 'null'], description: Score saisi ou corrigé (résultats uniquement)., example: '250.00' }
+    MyHistoryCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/MyHistoryEvent' }
         links: { type: object }
         meta: { type: object }
     ClubSetting:

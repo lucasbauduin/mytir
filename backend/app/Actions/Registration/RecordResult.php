@@ -59,7 +59,7 @@ class RecordResult
 
             if ($result === null) {
                 $result = Result::create(['registration_id' => $registration->id, 'score' => $score, 'created_by' => $actor->id]);
-                $this->audit->record($actor, 'RESULT_RECORDED', 'result', $result->uuid, 'Saisie du résultat d\'une inscription.', null, ['score' => $score, ...$context]);
+                $this->audit->record($actor, 'RESULT_RECORDED', 'result', $result->uuid, 'Saisie du résultat d\'une inscription.', null, ['score' => $score, ...$context], $registration->user);
 
                 return $result->refresh();
             }
@@ -71,7 +71,7 @@ class RecordResult
 
             $result->score = $score;
             $result->save();
-            $this->audit->record($actor, 'RESULT_CORRECTED', 'result', $result->uuid, 'Correction du résultat d\'une inscription.', ['score' => $old], ['score' => $score, ...$context]);
+            $this->audit->record($actor, 'RESULT_CORRECTED', 'result', $result->uuid, 'Correction du résultat d\'une inscription.', ['score' => $old], ['score' => $score, ...$context], $registration->user);
 
             return $result->refresh();
         });

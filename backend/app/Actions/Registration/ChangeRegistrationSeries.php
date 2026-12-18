@@ -115,6 +115,7 @@ class ChangeRegistrationSeries
                     'competition_id' => $competition->uuid, 'status' => RegistrationStatus::Confirmed->value,
                     'previous_registration_status' => RegistrationStatus::Cancelled->value, 'changed_by' => $actor->uuid,
                 ],
+                $user,
             );
             if ($corrected) {
                 $this->correction->audit($actor, $new, $competition, 'CHANGE_SERIES', $justification, [

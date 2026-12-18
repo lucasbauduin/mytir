@@ -16,7 +16,7 @@ class AuditLog extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['actor_id', 'action', 'entity_type', 'entity_id', 'description', 'old_values', 'new_values'];
+    protected $fillable = ['actor_id', 'subject_user_id', 'action', 'entity_type', 'entity_id', 'description', 'old_values', 'new_values'];
 
     protected function casts(): array
     {
@@ -31,6 +31,11 @@ class AuditLog extends Model
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_id');
+    }
+
+    public function subject(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'subject_user_id');
     }
 
     public function getRouteKeyName(): string

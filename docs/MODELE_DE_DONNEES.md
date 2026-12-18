@@ -442,6 +442,7 @@ Implémentation (Phase 3, lot C) :
 | id | BIGINT UNSIGNED PK | |
 | uuid | CHAR(36) UNIQUE | |
 | actor_id | BIGINT UNSIGNED NULL FK users | Auteur, NULL pour système |
+| subject_user_id | BIGINT UNSIGNED NULL FK users, index (subject_user_id, created_at) | Compétiteur concerné par l'entrée ; NULL si aucune personne n'est visée |
 | action | VARCHAR(100) | Type d'action |
 | entity_type | VARCHAR(100) | Type de cible |
 | entity_id | VARCHAR(64) | Identifiant stable de cible |
@@ -450,7 +451,11 @@ Implémentation (Phase 3, lot C) :
 | new_values | JSON NULL | Nouvelles valeurs |
 | created_at | TIMESTAMP | Horodatage |
 
-Le journal est append-only depuis l'application. Le modèle `AuditLog` et son builder refusent toute modification ou suppression (y compris `query()->update()/delete()/upsert()`) ; les clés sensibles (mot de passe, jeton, secret…) des valeurs sont masquées en `[REDACTED]` à la création ; un `actor_id` NULL désigne le système. La colonne du compétiteur concerné (`subject_user_id`) sera ajoutée au lot B de la Phase 9.
+Le journal est append-only depuis l'application. Le modèle `AuditLog` et son builder refusent toute modification ou suppression (y compris `query()->update()/delete()/upsert()`) ; les clés sensibles (mot de passe, jeton, secret…) des valeurs sont masquées en `[REDACTED]` à la création ; un `actor_id` NULL désigne le système.
+
+`subject_user_id` (lot B de la Phase 9) désigne le compétiteur concerné et alimente « Mon historique » ; il est renseigné par `AuditTrail::record(..., $subject)` pour la création, le changement de série et l'annulation d'inscription, la correction exceptionnelle et la saisie/correction de résultat. Les annulations automatiques (série/compétition annulée, désactivation du compte) portent `new_values.automatic = true`.
+
+Backfill (migration `add_subject_user_id_to_audit_logs`) : seule exception documentée à l'ajout seul, elle passe par le query builder, n'écrit que `subject_user_id` et uniquement là où il est NULL (rejouable sans effet). Rattachement via `new_values.competitor_id` (actions d'inscription) ou `new_values.registration_id` → inscription (résultats) ; les autres entrées restent à NULL et hors de l'historique personnel. Les anciennes annulations de désactivation sont reconnues à leur description.
 
 - Aucun endpoint de modification.
 - Aucun endpoint de suppression.

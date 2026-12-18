@@ -54,7 +54,10 @@ export function useSaveCompetition(competitionId?: string) {
         : apiPost('/competitions', competitionResponseSchema, values)
     },
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: competitionsKey }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: competitionsKey }),
+        queryClient.invalidateQueries({ queryKey: ['series'] }),
+      ]),
   })
 }
 

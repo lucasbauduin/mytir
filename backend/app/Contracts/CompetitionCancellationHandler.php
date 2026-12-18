@@ -3,13 +3,13 @@
 namespace App\Contracts;
 
 use App\Models\Competition;
+use App\Models\User;
 
 /**
- * Point d'extension : annulation des séries et des inscriptions confirmées (Phases 5 et 6).
- * Appelé dans la transaction d'annulation, après verrouillage de la compétition.
+ * Appelé dans la transaction d'annulation d'une compétition, après verrouillage de celle-ci.
  * L'implémentation ne doit jamais supprimer d'inscription ni de résultat.
  */
 interface CompetitionCancellationHandler
 {
-    public function cancel(Competition $competition): void;
+    public function cancel(User $actor, Competition $competition): void;
 }

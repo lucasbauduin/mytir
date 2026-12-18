@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { apiErrorMessage } from '@/features/account/api-error-message'
 import type { Competition } from '@/features/competitions/schemas'
 import { formatDate } from '@/features/seasons/format'
+import { SeriesActions } from '@/features/series/series-actions'
 import { SeriesForm } from '@/features/series/series-form'
 import { useSeries } from '@/features/series/use-series'
 
@@ -54,6 +55,9 @@ export function SeriesSection({
                   </Button>
                 )}
               </div>
+              {manager && (item.can_cancel || item.can_delete) && (
+                <SeriesActions series={item} competitionId={competition.id} />
+              )}
               {editing === item.id && (
                 <SeriesForm
                   competition={competition}

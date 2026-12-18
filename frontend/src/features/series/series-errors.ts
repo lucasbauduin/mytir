@@ -13,6 +13,9 @@ const messages: Record<string, string> = {
   SERIES_OVERLAP:
     'Cette série chevauche une autre série de la même discipline.',
   SERIES_CANCELLED_NOT_EDITABLE: 'Une série annulée n’est plus modifiable.',
+  SERIES_ALREADY_CANCELLED: 'Cette série est déjà annulée.',
+  SERIES_HAS_REGISTRATION_HISTORY:
+    'Cette série ne peut pas être supprimée : des inscriptions, même annulées, y sont rattachées.',
   SERIES_SCHEDULE_LOCKED:
     'La date et les horaires ne sont plus modifiables : des inscriptions sont confirmées.',
   SERIES_CAPACITY_BELOW_REGISTRATIONS:

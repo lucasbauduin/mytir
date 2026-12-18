@@ -129,7 +129,7 @@ it('cancels while keeping data, calls the cancellation hook and audits', functio
     {
         public function __construct(private ArrayObject $called) {}
 
-        public function cancel(Competition $competition): void
+        public function cancel(User $actor, Competition $competition): void
         {
             $this->called->append($competition->uuid);
         }

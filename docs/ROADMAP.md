@@ -43,7 +43,7 @@
 - Connexion MariaDB fonctionnelle.
 - CI verte sur une Pull Request.
 
-## Phase 2 — Authentification et comptes — EN COURS
+## Phase 2 — Authentification et comptes — TERMINÉE
 
 Découpage en quatre lots, une Pull Request par lot : **A** socle et authentification ; **B** invitations, activation et mot de passe (réinitialisation) ; **C** profil, validation d'e-mail et sessions ; **D** gestion des comptes (désactivation, réactivation, dernier gestionnaire). La phase n'est terminée qu'à l'issue des quatre lots.
 
@@ -58,9 +58,9 @@ Décisions validées : l'annulation des inscriptions futures d'un compétiteur d
 - [x] Réinitialisation de mot de passe (lot B).
 - [x] Profil personnel (lot C).
 - [x] Validation de changement d'e-mail (lot C).
-- Gestion des comptes par gestion sportive.
-- Désactivation et réactivation.
-- Règle du dernier gestionnaire actif.
+- [x] Gestion des comptes par gestion sportive (lot D).
+- [x] Désactivation et réactivation (lot D).
+- [x] Règle du dernier gestionnaire actif (lot D).
 - [x] Sessions et révocation (lot C ; inclut réauthentification pour opérations sensibles et historique de ses propres connexions).
 - [x] Inactivité et limitations de connexion (lot A).
 - [x] Journaux de connexion (lot A ; seul le journal est implémenté en Phase 2 ; la détection de connexion inhabituelle est en Phase 8).

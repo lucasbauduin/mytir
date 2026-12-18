@@ -15,9 +15,14 @@ export function AppLayout() {
             {user ? `${user.first_name} ${user.last_name}` : 'Mon profil'}
           </Link>
           {user?.role === 'SPORTS_MANAGEMENT' && (
-            <Link to="/invitations" className="underline">
-              Inviter un utilisateur
-            </Link>
+            <>
+              <Link to="/comptes" className="underline">
+                Comptes
+              </Link>
+              <Link to="/invitations" className="underline">
+                Inviter un utilisateur
+              </Link>
+            </>
           )}
           <Button
             variant="outline"

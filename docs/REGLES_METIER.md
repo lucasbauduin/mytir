@@ -97,6 +97,20 @@ Hypothèses retenues par défaut à la livraison du lot C, **à valider par le p
 
 Un utilisateur ne voit et ne révoque que ses propres sessions ; la session courante n'est pas révocable par cette voie (utiliser la déconnexion). L'identifiant exposé d'une session est opaque. L'historique de connexions personnel liste les événements `login_logs` du compte (succès et échecs ciblant le compte), paginés, sans l'adresse saisie. La purge à 12 mois reste à livrer avec les tâches planifiées.
 
+### 2.0.2 Mise en œuvre (Phase 2, lot D : gestion des comptes)
+
+Hypothèses retenues par défaut à la livraison du lot D, **à valider par le propriétaire** :
+
+- D1 : désactiver ou rétrograder le dernier gestionnaire actif est refusé (422) ; il faut d'abord attribuer le rôle `SPORTS_MANAGEMENT` à un autre compte actif (modification du rôle). Aucun remplacement automatique. Le contrôle est fait dans la transaction, après verrouillage ordonné par id de la cible et de tous les gestionnaires actifs.
+- D2 : la gestion sportive ne peut ni désactiver son propre compte ni modifier son propre rôle.
+- D3 : aucune réauthentification n'est exigée pour ces opérations (la liste du lot C reste limitée au changement d'e-mail et à la révocation de toutes les autres sessions).
+- D4 : l'e-mail n'est pas modifiable par la gestion sportive (changement validé par l'intéressé) ; la récupération assistée reste hors Phase 2.
+- D5 : seules les transitions `ACTIVE` vers `DISABLED` et `DISABLED` vers `ACTIVE` existent. Un compte `INVITED` est consultable et modifiable mais non désactivable (ré-invitation possible). La réactivation conserve le mot de passe et ne restaure aucune inscription annulée.
+- D6 : la notification de la gestion sportive (§1.4 point 4) est reportée avec les notifications (Phase 8) ; seul l'audit est écrit. Les points 2 et 3 restent en Phase 6 : la désactivation d'un compétiteur appelle le point d'extension `CompetitorDeactivationHooks` dans la transaction (un échec du handler annule la désactivation).
+- D7 : la gestion sportive modifie nom, prénom, téléphone, licence, date de naissance, sexe et rôle. Un compétiteur conserve licence, date de naissance et sexe obligatoires (état résultant). Aucune contrainte d'unicité de la licence n'est documentée : aucune n'est ajoutée.
+- D8 : la désactivation et le changement de rôle révoquent toutes les sessions du compte.
+- Audit : `USER_UPDATED` (anciennes/nouvelles valeurs des seuls champs modifiés, rien si aucun changement), `USER_ROLE_CHANGED`, `USER_DEACTIVATED`, `USER_REACTIVATED`.
+
 ### 2.1 Journaux de connexion
 
 Enregistrer les connexions réussies et tentatives échouées, horodatage, IP, compte identifié si possible et user-agent.

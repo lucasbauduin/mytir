@@ -295,6 +295,8 @@ Point d'extension : `App\Contracts\CompetitorDeactivationHandler` (handlers éti
 
 Mise en œuvre (Phase 2, lot C) : le middleware `reauth` (`EnsureRecentAuthentication`) exige un horodatage `reauthenticated_at` en session de moins de `reauth_window_minutes` (sinon 403 `REAUTH_REQUIRED`) ; `POST /auth/reauthenticate` le renouvelle et la connexion le renseigne. Les sessions de `/me/sessions` sont lues dans la table `sessions` ; leur identifiant public est un HMAC opaque (`SessionHandle`), l'identifiant réel n'est jamais exposé. Le changement d'e-mail passe par `email_change_requests` (jeton haché, queue `SendEmailChangeEmail`).
 
+Mise en œuvre (Phase 2, lot D) : `/api/v1/users` (liste, consultation, modification, `deactivate`, `reactivate`) est réservé à `SPORTS_MANAGEMENT` (middleware de rôle et `UserPolicy`). Les actions `UpdateUserAccount`, `DeactivateUser` et `ReactivateUser` sont transactionnelles ; `ManagerGuard` verrouille en une requête ordonnée par id la cible et les gestionnaires actifs (ordre stable) avant de vérifier qu'un gestionnaire actif subsiste. La désactivation révoque les sessions et appelle `CompetitorDeactivationHooks`.
+
 La détection d'une IP « inhabituelle » est reportée à la Phase 8 (décision validée) ; ses paramètres restent à définir. En Phase 2, seul le journal de connexion est implémenté. Une nouvelle IP pourra servir de signal, mais ne doit pas être présentée comme une preuve d'intrusion. Les sessions conservent user-agent brut, IP et dernière activité, sans empreinte d'appareil.
 
 ## 11. Journalisation

@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MeSessionController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\ProfileSecurityController;
+use App\Http\Controllers\Api\V1\UserAccountController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class)->name('health');
@@ -44,4 +45,12 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
     Route::get('/me/login-history', LoginHistoryController::class)->name('me.login-history');
     Route::post('/invitations', [InvitationController::class, 'store'])
         ->middleware('role:SPORTS_MANAGEMENT')->name('invitations.store');
+
+    Route::middleware('role:SPORTS_MANAGEMENT')->prefix('users')->group(function () {
+        Route::get('/', [UserAccountController::class, 'index'])->name('users.index');
+        Route::get('/{user}', [UserAccountController::class, 'show'])->name('users.show');
+        Route::patch('/{user}', [UserAccountController::class, 'update'])->name('users.update');
+        Route::post('/{user}/deactivate', [UserAccountController::class, 'deactivate'])->name('users.deactivate');
+        Route::post('/{user}/reactivate', [UserAccountController::class, 'reactivate'])->name('users.reactivate');
+    });
 });

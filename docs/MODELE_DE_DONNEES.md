@@ -151,6 +151,8 @@ La gestion des exceptions spécifiques à une discipline n'est pas définie pour
 
 Une discipline désactivée reste référencée par les compétitions historiques. Éviter la suppression physique dès qu'elle est utilisée.
 
+Implémentation : `name` UNIQUE (collation insensible à la casse) ; `is_active` par défaut vrai, indexé ; pas de suppression applicative.
+
 ### 3.7 `shooting_ranges`
 
 | Colonne | Type indicatif | Règle |
@@ -166,6 +168,8 @@ Une discipline désactivée reste référencée par les compétitions historique
 | created_at / updated_at | TIMESTAMP | |
 
 Un stand désactivé reste associé aux compétitions historiques.
+
+Implémentation : UNIQUE (`name`, `postal_code`, `city`) (insensible à la casse) ; `is_active` par défaut vrai, indexé ; pas de suppression applicative.
 
 ### 3.8 `competitions`
 

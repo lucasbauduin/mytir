@@ -77,7 +77,7 @@ Décisions validées : l'annulation des inscriptions futures d'un compétiteur d
 
 ### Travaux
 - [x] Lot A : saisons, catégories et règles par saison, calcul automatique de saison, calcul de catégorie.
-- [ ] Lot B : disciplines et stands de tir.
+- [x] Lot B : disciplines et stands de tir (CRUD, activation/désactivation, audit, garde-fou `assertActive()` pour la Phase 4).
 - [ ] Lot C : paramètres du club.
 
 ### Critères d'acceptation

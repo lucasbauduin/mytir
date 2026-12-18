@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AccountActivationController;
 use App\Http\Controllers\Api\V1\AgeCategoryController;
+use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ClubSettingController;
 use App\Http\Controllers\Api\V1\CompetitionController;
@@ -80,6 +81,9 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
         Route::patch('/series/{series}', [SeriesController::class, 'update'])->name('series.update');
         Route::get('/series/{series}/registrations/history', [RegistrationController::class, 'seriesHistory'])->name('series.registrations.history');
         Route::get('/users/{user}/registrations/history', [RegistrationController::class, 'competitorHistory'])->name('users.registrations.history');
+        Route::get('/series/{series}/participants', [AttendanceController::class, 'participants'])->name('series.participants');
+        Route::get('/series/{series}/attendance-sheet', [AttendanceController::class, 'sheet'])->name('series.attendance-sheet');
+        Route::patch('/registrations/{registration}/attendance', [AttendanceController::class, 'update'])->name('registrations.attendance');
         Route::post('/series/{series}/cancel', [SeriesController::class, 'cancel'])->name('series.cancel');
         Route::delete('/series/{series}', [SeriesController::class, 'destroy'])->name('series.destroy');
         Route::post('/competitions', [CompetitionController::class, 'store'])->name('competitions.store');

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { SeriesParticipants } from '@/features/attendance/series-participants'
 import { apiErrorMessage } from '@/features/account/api-error-message'
 import type { Competition } from '@/features/competitions/schemas'
 import { formatDate } from '@/features/seasons/format'
@@ -74,6 +75,11 @@ export function SeriesSection({
                   correction={correction}
                 />
               )}
+              {manager &&
+                !item.is_cancelled &&
+                (correction || competition.status === 'FINISHED') && (
+                  <SeriesParticipants seriesId={item.id} sheetAvailable />
+                )}
               {manager && <SeriesRegistrationHistory seriesId={item.id} />}
               {manager && (item.can_cancel || item.can_delete) && (
                 <SeriesActions series={item} competitionId={competition.id} />

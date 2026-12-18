@@ -4,6 +4,7 @@ import { AppProviders } from '@/app/providers'
 import { ProtectedRoute } from '@/features/auth/protected-route'
 import { AppLayout } from '@/layouts/app-layout'
 import { ActivationPage } from '@/pages/activation-page'
+import { AttendanceSheetPage } from '@/pages/attendance-sheet-page'
 import { CompetitionCreatePage } from '@/pages/competition-create-page'
 import { CompetitionDetailPage } from '@/pages/competition-detail-page'
 import { CompetitionsPage } from '@/pages/competitions-page'
@@ -38,6 +39,10 @@ export default function App() {
           <Route path="/reinitialisation" element={<ResetPasswordPage />} />
           <Route path="/changement-email" element={<EmailChangePage />} />
           <Route element={<ProtectedRoute />}>
+            <Route
+              path="/series/:id/emargement"
+              element={<AttendanceSheetPage />}
+            />
             <Route element={<AppLayout />}>
               <Route index element={<HomePage />} />
               <Route path="/profil" element={<ProfilePage />} />

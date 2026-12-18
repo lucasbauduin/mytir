@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\CompetitionStatus;
+use App\Models\AuditLog;
 use App\Models\Competition;
 use App\Models\CompetitionDiscipline;
 use App\Models\Discipline;
@@ -34,8 +35,8 @@ beforeEach(function () {
         $startAt = microtime(true) + 3.0;
         $processes = [];
         foreach ($jobs as $i => $job) {
-            $worker = ['register' => 'register-worker.php', 'change' => 'change-worker.php'][$job[0]] ?? 'cancel-worker.php';
-            $cmd = [PHP_BINARY, __DIR__.'/'.$worker, (string) $startAt, $job[1], $job[2], $job[3]];
+            $worker = ['register' => 'register-worker.php', 'change' => 'change-worker.php', 'attendance' => 'attendance-worker.php'][$job[0]] ?? 'cancel-worker.php';
+            $cmd = [PHP_BINARY, __DIR__.'/'.$worker, (string) $startAt, $job[1], $job[2], $job[3], ...array_slice($job, 4)];
             $process = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, base_path());
             $processes[$i] = [$process, $pipes];
         }
@@ -152,4 +153,33 @@ it('serializes concurrent changes of the same competitor so that no overlap resu
     sort($results);
     expect($results)->toBe(['OK', 'REGISTRATION_OVERLAP'])
         ->and(Registration::where('user_id', $user->id)->where('status', 'CONFIRMED')->count())->toBe(2);
+});
+
+it('audits a single attendance change under simultaneous identical updates', function () {
+    $this->series->competitionDiscipline->competition->forceFill(['status' => 'REGISTRATIONS_CLOSED'])->save();
+    $user = User::factory()->create();
+    $registration = Registration::factory()->create(['user_id' => $user->id, 'series_id' => $this->series->id]);
+
+    $results = ($this->race)(array_fill(0, 3, ['attendance', 'registration', $registration->uuid, $this->manager->uuid, 'PRESENT']));
+
+    expect($results)->toBe(['OK', 'OK', 'OK'])
+        ->and($registration->refresh()->attendance_status->value)->toBe('PRESENT')
+        ->and(AuditLog::where('action', 'ATTENDANCE_UPDATED')->count())->toBe(1);
+});
+
+it('keeps attendance and audit consistent when the series is cancelled at the same time', function () {
+    $this->series->competitionDiscipline->competition->forceFill(['status' => 'REGISTRATIONS_CLOSED'])->save();
+    $user = User::factory()->create();
+    $registration = Registration::factory()->create(['user_id' => $user->id, 'series_id' => $this->series->id]);
+
+    $results = ($this->race)([
+        ['attendance', 'registration', $registration->uuid, $this->manager->uuid, 'PRESENT'],
+        ['cancel', 'series', $this->series->uuid, $this->manager->uuid],
+    ]);
+
+    $registration->refresh();
+    expect($results[1])->toBe('OK')
+        ->and($results[0])->toBeIn(['OK', 'ATTENDANCE_SERIES_CANCELLED', 'ATTENDANCE_REGISTRATION_CANCELLED'])
+        ->and(AuditLog::where('action', 'ATTENDANCE_UPDATED')->count())->toBe($results[0] === 'OK' ? 1 : 0)
+        ->and($registration->attendance_status->value)->toBe($results[0] === 'OK' ? 'PRESENT' : 'NOT_RECORDED');
 });

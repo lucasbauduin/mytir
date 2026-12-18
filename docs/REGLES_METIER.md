@@ -494,13 +494,22 @@ Les absents ne nécessitent pas de résultat.
 
 ## 9. Actualités
 
-La gestion sportive crée, modifie, publie, dépublie et archive les actualités.
+La gestion sportive crée, modifie, publie, dépublie, archive, republie et supprime (brouillons jamais publiés) les actualités.
 
-Champs : titre, contenu, date de publication, statut.
+Champs : titre (200 caractères), contenu (texte brut, sauts de ligne conservés), date de publication, statut (`DRAFT`, `PUBLISHED`, `ARCHIVED`).
 
-Publication immédiate en V1. La première publication déclenche e-mail et notification interne aux compétiteurs actifs.
+Publication immédiate en V1. La première publication déclenche une notification interne et un e-mail (un e-mail par destinataire) à tous les comptes actifs, compétiteurs et gestionnaires. Les comptes invités ou désactivés ne reçoivent rien, et il n'y a pas de rattrapage pour un compte activé plus tard.
 
-Une correction d'une actualité déjà publiée ne déclenche pas une nouvelle notification.
+Une correction d'une actualité déjà publiée, une dépublication, un archivage ou une republication ne déclenchent jamais de nouvelle annonce.
+
+Décisions validées (Phase 8, lot B) :
+- Transitions : publier `DRAFT` → `PUBLISHED` ; dépublier `PUBLISHED` → `DRAFT` ; archiver `PUBLISHED` → `ARCHIVED` ; republier `ARCHIVED` → `PUBLISHED`. Toute autre transition est refusée (422 `NEWS_TRANSITION_NOT_ALLOWED`). Publier de nouveau un brouillon déjà publié une fois n'envoie pas d'annonce.
+- Suppression physique réservée à un brouillon jamais publié (422 `NEWS_DELETE_NOT_ALLOWED` sinon) ; une actualité déjà publiée est archivée, jamais supprimée.
+- La date de publication (`published_at`) est celle de la première publication et n'est pas modifiée par une republication.
+- Visibilité : un compétiteur ne voit que les actualités `PUBLISHED` (404 pour les autres). La gestion sportive voit toutes les actualités.
+- Un e-mail d'annonce échoué peut être relancé tant que l'actualité n'est pas en brouillon ; il ne contient que le titre et un lien.
+- Une correction (titre ou contenu) est possible quel que soit le statut et est auditée (`NEWS_UPDATED`).
+- Audit : `NEWS_CREATED`, `NEWS_UPDATED`, `NEWS_PUBLISHED`, `NEWS_UNPUBLISHED`, `NEWS_ARCHIVED`, `NEWS_REPUBLISHED`, `NEWS_DELETED`.
 
 ## 10. Notifications et rappels
 

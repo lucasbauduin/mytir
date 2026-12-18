@@ -331,11 +331,12 @@ Un résultat déjà saisi est conservé si l'inscription, la série ou la compé
 | title | VARCHAR(200) | |
 | content | LONGTEXT | |
 | status | VARCHAR(30) | `DRAFT`, `PUBLISHED`, `ARCHIVED` |
-| published_at | TIMESTAMP NULL | |
-| created_by | BIGINT UNSIGNED FK users | Créateur historique |
+| published_at | TIMESTAMP NULL | Date de la première publication, conservée ensuite |
+| announced_at | TIMESTAMP NULL | Renseignée à la première publication, dans la transaction qui crée l'annonce ; garantit qu'elle n'est jamais renvoyée (décision validée, lot B) |
+| created_by | BIGINT UNSIGNED FK users | Créateur historique ; `RESTRICT` |
 | created_at / updated_at | TIMESTAMP | |
 
-La première publication déclenche les notifications. Une correction après publication ne doit pas redéclencher l'annonce.
+La première publication déclenche les notifications. Une correction après publication ne doit pas redéclencher l'annonce. Contrainte `CHECK` sur `status` ; index `(status, published_at)`. Suppression physique uniquement d'un brouillon jamais publié.
 
 ### 3.14 `notifications`
 
@@ -359,6 +360,7 @@ Décision d'implémentation (Phase 8, lot A) : table Laravel standard (`id` CHAR
 | id | BIGINT UNSIGNED PK | |
 | uuid | CHAR(36) UNIQUE | |
 | user_id | BIGINT UNSIGNED NULL FK users | Compte destinataire s'il existe ; `RESTRICT` (ajout du lot A, à valider) |
+| news_id | BIGINT UNSIGNED NULL FK news | Actualité annoncée (type `NEWS_ANNOUNCEMENT`) ; `RESTRICT` ; permet la relance sans stocker de charge utile (lot B) |
 | recipient | VARCHAR(254) | Destinataire |
 | subject | VARCHAR(255) | Sujet |
 | type | VARCHAR(100) | Type d'e-mail |

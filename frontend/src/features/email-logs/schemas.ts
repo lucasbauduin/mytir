@@ -36,4 +36,5 @@ export const emailTypeLabels: Record<string, string> = {
   PASSWORD_RESET: 'Réinitialisation du mot de passe',
   EMAIL_CHANGE_CONFIRMATION: "Confirmation de changement d'e-mail",
   EMAIL_CHANGED_NOTICE: "Avis de changement d'e-mail",
+  NEWS_ANNOUNCEMENT: 'Annonce d’actualité',
 }

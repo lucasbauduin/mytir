@@ -3,10 +3,12 @@
 namespace App\Services\Mail;
 
 use App\Enums\EmailType;
+use App\Enums\NewsStatus;
 use App\Enums\UserStatus;
 use App\Exceptions\DomainRuleException;
 use App\Models\EmailChangeRequest;
 use App\Models\EmailLog;
+use App\Models\News;
 use App\Models\User;
 use App\Models\UserInvitation;
 use App\Services\Account\InvitationToken;
@@ -38,6 +40,7 @@ class EmailRetryPreparer
             EmailType::PasswordReset => $this->passwordReset($log, $user),
             EmailType::EmailChangeConfirmation => $this->emailChange($log, $user),
             EmailType::EmailChangedNotice => ['user_id' => $user->id, 'new_email' => $user->email],
+            EmailType::NewsAnnouncement => $this->newsAnnouncement($log, $user),
         };
     }
 
@@ -94,6 +97,18 @@ class EmailRetryPreparer
         ]);
 
         return ['request_id' => $request->id, 'token' => $token];
+    }
+
+    /** @return array<string, mixed> */
+    private function newsAnnouncement(EmailLog $log, User $user): array
+    {
+        $news = $log->news_id === null ? null : News::find($log->news_id);
+
+        if ($news === null || $news->status === NewsStatus::Draft || ! $user->isActive() || $user->email !== $log->recipient) {
+            throw $this->unavailable();
+        }
+
+        return ['news_id' => $news->id, 'user_id' => $user->id];
     }
 
     private function unavailable(): DomainRuleException

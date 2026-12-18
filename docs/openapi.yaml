@@ -18,6 +18,7 @@ tags:
   - name: Séries
   - name: Inscriptions
   - name: Présences
+  - name: Actualités
   - name: Notifications
   - name: E-mails
 paths:
@@ -1537,7 +1538,7 @@ paths:
       security: [{ sessionCookie: [] }]
       parameters:
         - { name: status, in: query, schema: { type: string, enum: [PENDING, SENT, FAILED] } }
-        - { name: type, in: query, schema: { type: string, enum: [INVITATION, PASSWORD_RESET, EMAIL_CHANGE_CONFIRMATION, EMAIL_CHANGED_NOTICE] } }
+        - { name: type, in: query, schema: { type: string, enum: [INVITATION, PASSWORD_RESET, EMAIL_CHANGE_CONFIRMATION, EMAIL_CHANGED_NOTICE, NEWS_ANNOUNCEMENT] } }
         - { name: recipient, in: query, schema: { type: string } }
         - { name: from, in: query, schema: { type: string, format: date } }
         - { name: to, in: query, schema: { type: string, format: date } }
@@ -2522,6 +2523,301 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /news:
+    get:
+      tags: [Actualités]
+      summary: Liste des actualités
+      description: |
+        `SPORTS_MANAGEMENT` : toutes les actualités (filtre `status`). `COMPETITOR` : uniquement les actualités `PUBLISHED` (le filtre `status` est ignoré). Tri : brouillons d'abord, puis date de première publication décroissante.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/NewsStatus' } }
+        - { name: q, in: query, description: Recherche dans le titre, schema: { type: string, maxLength: 100 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Actualités (paginées).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NewsList' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Paramètres invalides.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+    post:
+      tags: [Actualités]
+      summary: Crée une actualité
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Créée en `DRAFT` (aucune annonce). Texte brut. Audit `NEWS_CREATED`.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewsRequest' }
+      responses:
+        '201':
+          description: Créée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NewsEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /news/{news}:
+    get:
+      tags: [Actualités]
+      summary: Détail d'une actualité
+      description: |
+        `SPORTS_MANAGEMENT` : toute actualité. `COMPETITOR` : uniquement `PUBLISHED` (404 pour un brouillon ou une actualité archivée).
+      parameters:
+        - { name: news, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Actualité.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NewsEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Actualité introuvable (ou non visible pour un compétiteur).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+    patch:
+      tags: [Actualités]
+      summary: Modifie une actualité
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Corrige titre et/ou contenu sans changer le statut ; une correction d'une actualité publiée ne renvoie jamais d'annonce. Audit `NEWS_UPDATED`.
+      parameters:
+        - { name: news, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewsRequest' }
+      responses:
+        '200':
+          description: Actualité mise à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NewsEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Actualité introuvable (ou non visible pour un compétiteur).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+    delete:
+      tags: [Actualités]
+      summary: Supprime un brouillon jamais publié
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Uniquement un brouillon jamais publié (`NEWS_DELETE_NOT_ALLOWED` sinon). Audit `NEWS_DELETED`.
+      parameters:
+        - { name: news, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204':
+          description: Supprimée.
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Actualité introuvable (ou non visible pour un compétiteur).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Règle métier violée (champ `code`) ou données invalides.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /news/{news}/publish:
+    post:
+      tags: [Actualités]
+      summary: Publie une actualité
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. `DRAFT` → `PUBLISHED` (`NEWS_TRANSITION_NOT_ALLOWED` sinon). À la toute première publication seulement : notification interne et e-mail à chaque compte actif (un e-mail par destinataire, échec d'envoi sans effet sur la publication). Une actualité dépubliée puis publiée de nouveau n'est jamais ré-annoncée. Audit `NEWS_PUBLISHED`.
+      parameters:
+        - { name: news, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Actualité mise à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NewsEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Actualité introuvable (ou non visible pour un compétiteur).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Règle métier violée (champ `code`) ou données invalides.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /news/{news}/unpublish:
+    post:
+      tags: [Actualités]
+      summary: Dépublie une actualité
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. `PUBLISHED` → `DRAFT` (`NEWS_TRANSITION_NOT_ALLOWED` sinon). Aucune annonce. Audit `NEWS_UNPUBLISHED`.
+      parameters:
+        - { name: news, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Actualité mise à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NewsEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Actualité introuvable (ou non visible pour un compétiteur).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Règle métier violée (champ `code`) ou données invalides.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /news/{news}/archive:
+    post:
+      tags: [Actualités]
+      summary: Archive une actualité
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. `PUBLISHED` → `ARCHIVED` (`NEWS_TRANSITION_NOT_ALLOWED` sinon). Audit `NEWS_ARCHIVED`.
+      parameters:
+        - { name: news, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Actualité mise à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NewsEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Actualité introuvable (ou non visible pour un compétiteur).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Règle métier violée (champ `code`) ou données invalides.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /news/{news}/republish:
+    post:
+      tags: [Actualités]
+      summary: Republie une actualité archivée
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. `ARCHIVED` → `PUBLISHED` (`NEWS_TRANSITION_NOT_ALLOWED` sinon). Aucune annonce. Audit `NEWS_REPUBLISHED`.
+      parameters:
+        - { name: news, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Actualité mise à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NewsEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Actualité introuvable (ou non visible pour un compétiteur).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Règle métier violée (champ `code`) ou données invalides.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
 components:
   securitySchemes:
     sessionCookie:
@@ -2566,7 +2862,7 @@ components:
       type: object
       properties:
         message: { type: string }
-        code: { type: string, description: "Code métier stable (ex. `COMPETITION_NOT_EDITABLE`, `COMPETITION_DATES_LOCKED`, `COMPETITION_DISCIPLINES_LOCKED`, `COMPETITION_TRANSITION_NOT_ALLOWED`, `COMPETITION_PUBLISH_REQUIRES_DISCIPLINE`, `COMPETITION_DRAFT_HAS_REGISTRATIONS`, `COMPETITION_FINISH_ATTENDANCE_INCOMPLETE`, `COMPETITION_FINISH_RESULT_MISSING`, `COMPETITION_FINISH_CONDITIONS_UNMET`, `COMPETITION_ARCHIVE_NOT_ALLOWED`, `COMPETITION_ALREADY_ARCHIVED`, `COMPETITION_NOT_ARCHIVED`, `COMPETITION_DELETE_NOT_ALLOWED`, `SEASON_INACTIVE`, `SEASON_RULES_LOCKED`, `SEASON_DATES_LOCKED`, `PERIOD_SPANS_SEASONS`, `PERIOD_NOT_IN_SEASON`, `PERIOD_INVALID`)." }
+        code: { type: string, description: "Code métier stable (ex. `COMPETITION_NOT_EDITABLE`, `COMPETITION_DATES_LOCKED`, `COMPETITION_DISCIPLINES_LOCKED`, `COMPETITION_TRANSITION_NOT_ALLOWED`, `COMPETITION_PUBLISH_REQUIRES_DISCIPLINE`, `COMPETITION_DRAFT_HAS_REGISTRATIONS`, `COMPETITION_FINISH_ATTENDANCE_INCOMPLETE`, `COMPETITION_FINISH_RESULT_MISSING`, `COMPETITION_FINISH_CONDITIONS_UNMET`, `COMPETITION_ARCHIVE_NOT_ALLOWED`, `COMPETITION_ALREADY_ARCHIVED`, `COMPETITION_NOT_ARCHIVED`, `COMPETITION_DELETE_NOT_ALLOWED`, `NEWS_TRANSITION_NOT_ALLOWED`, `NEWS_DELETE_NOT_ALLOWED`, `SEASON_INACTIVE`, `SEASON_RULES_LOCKED`, `SEASON_DATES_LOCKED`, `PERIOD_SPANS_SEASONS`, `PERIOD_NOT_IN_SEASON`, `PERIOD_INVALID`)." }
         errors: { type: object, additionalProperties: { type: array, items: { type: string } } }
     Season:
       type: object
@@ -2702,7 +2998,7 @@ components:
         id: { type: string, format: uuid }
         recipient: { type: string }
         subject: { type: string }
-        type: { type: string, enum: [INVITATION, PASSWORD_RESET, EMAIL_CHANGE_CONFIRMATION, EMAIL_CHANGED_NOTICE] }
+        type: { type: string, enum: [INVITATION, PASSWORD_RESET, EMAIL_CHANGE_CONFIRMATION, EMAIL_CHANGED_NOTICE, NEWS_ANNOUNCEMENT] }
         status: { type: string, enum: [PENDING, SENT, FAILED] }
         error_message: { type: [string, 'null'] }
         attempt_count: { type: integer }
@@ -3229,3 +3525,40 @@ components:
         end_date: { type: string, format: date }
         description: { type: [string, 'null'], maxLength: 5000 }
         discipline_ids: { type: array, maxItems: 100, uniqueItems: true, items: { type: string, format: uuid } }
+    NewsStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED, ARCHIVED]
+    News:
+      type: object
+      required: [id, title, content, status, published_at]
+      description: Les champs de gestion (`created_by` et suivants) ne sont présents que pour `SPORTS_MANAGEMENT`.
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string, maxLength: 200 }
+        content: { type: string, description: Texte brut. }
+        status: { $ref: '#/components/schemas/NewsStatus' }
+        published_at: { type: [string, 'null'], format: date-time, description: Date de première publication. }
+        created_by: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        can_publish: { type: boolean }
+        can_unpublish: { type: boolean }
+        can_archive: { type: boolean }
+        can_republish: { type: boolean }
+        can_delete: { type: boolean }
+    NewsEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/News' }
+    NewsList:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/News' } }
+        links: { type: object }
+        meta: { type: object }
+    NewsRequest:
+      type: object
+      description: Création (`title` et `content` requis) ou modification (champs facultatifs).
+      properties:
+        title: { type: string, maxLength: 200 }
+        content: { type: string, maxLength: 20000 }

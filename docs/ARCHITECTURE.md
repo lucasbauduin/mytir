@@ -269,8 +269,15 @@ Les e-mails utilisent une adresse From et Reply-To génériques MyTir. Les modè
 - `EmailDelivery` écrit une ligne `email_attempts` par tentative et met à jour `status`, `attempt_count`, `error_message` et `sent_at` sous verrou. Le motif d'échec est assaini (URLs et chaînes opaques masquées, 500 caractères maximum).
 - Les jetons (invitation, réinitialisation, changement d'e-mail) ne figurent que dans le payload chiffré du job, jamais dans `email_logs`.
 - Relance manuelle (gestion sportive, `FAILED` uniquement) : le jeton est régénéré via l'action métier existante, l'ancien est invalidé, une unique nouvelle tentative est ajoutée au même `email_logs`, l'opération est auditée (`EMAIL_RETRIED`). Codes 422 : `EMAIL_NOT_RETRYABLE`, `EMAIL_RETRY_UNAVAILABLE`.
-- Types : `INVITATION`, `PASSWORD_RESET`, `EMAIL_CHANGE_CONFIRMATION`, `EMAIL_CHANGED_NOTICE`.
+- Types : `INVITATION`, `PASSWORD_RESET`, `EMAIL_CHANGE_CONFIRMATION`, `EMAIL_CHANGED_NOTICE`, `NEWS_ANNOUNCEMENT` (lot B).
 - Notifications internes : table Laravel `notifications` (via `InternalNotifier`), visibles uniquement par leur destinataire, marquées lues uniquement par un appel explicite à la consultation. Pas de préférences ni de purge automatique en V1.
+
+### 8.2 Actualités (Phase 8, lot B)
+
+- `NewsLifecycle` (publication, dépublication, archivage, republication, suppression) et les actions `CreateNews` / `UpdateNews` sont transactionnelles et auditées ; la ligne `news` est verrouillée (`FOR UPDATE`) à chaque transition.
+- `NewsAnnouncer` est appelé uniquement à la première publication (`announced_at` NULL, renseignée dans la même transaction) : pour chaque compte actif, une notification interne `NEWS_PUBLISHED` (lien `/actualites/{id}`) via `InternalNotifier` et un e-mail `NEWS_ANNOUNCEMENT` via `EmailOutbox` (titre et lien uniquement). Un échec d'e-mail ne défait pas la publication.
+- `email_logs.news_id` rattache l'e-mail à l'actualité pour la relance manuelle ; la relance est refusée (`EMAIL_RETRY_UNAVAILABLE`) si l'actualité est redevenue brouillon ou si le compte n'est plus actif.
+- API : `GET/POST /news`, `GET/PATCH/DELETE /news/{news}`, `POST /news/{news}/publish|unpublish|archive|republish` (écritures `role:SPORTS_MANAGEMENT` ; lecture ouverte aux comptes authentifiés, limitée aux actualités `PUBLISHED` pour un compétiteur).
 
 ## 9. Fichiers et exports
 

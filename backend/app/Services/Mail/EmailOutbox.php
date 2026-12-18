@@ -17,12 +17,16 @@ class EmailOutbox
 {
     public function __construct(private readonly EmailDelivery $delivery) {}
 
-    /** @param  array<string, mixed>  $payload */
-    public function enqueue(EmailType $type, string $recipient, ?User $user, array $payload): ?EmailLog
+    /**
+     * @param  array<string, mixed>  $payload
+     * @param  array{news_id?: int}  $references  liens métier conservés dans le journal (jamais de secret)
+     */
+    public function enqueue(EmailType $type, string $recipient, ?User $user, array $payload, array $references = []): ?EmailLog
     {
         try {
             $log = EmailLog::create([
                 'user_id' => $user?->id,
+                'news_id' => $references['news_id'] ?? null,
                 'recipient' => mb_strtolower($recipient),
                 'subject' => $type->subject(),
                 'type' => $type,

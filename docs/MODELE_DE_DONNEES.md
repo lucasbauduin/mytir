@@ -7,7 +7,8 @@
 - Identifiants publics : UUID v7 en `CHAR(36)`, index `UNIQUE`.
 - Dates métier : `DATE`.
 - Heures : `TIME` lorsque le créneau est nécessairement dans une seule journée.
-- Horodatages techniques : `DATETIME` ou types Laravel cohérents, stockés selon une convention UTC.
+- Fuseau horaire métier de référence : `Europe/Paris`. Les dates et heures métier (`DATE`, `TIME` : dates de compétition, de série, horaires) sont exprimées dans ce fuseau et stockées telles quelles.
+- Horodatages techniques (`created_at`, `updated_at`, `*_at`, journaux) : stockés en UTC et convertis en `Europe/Paris` à l'affichage.
 - Scores : `DECIMAL(8,2)`.
 - Données structurées d'audit : `JSON`.
 - Les noms SQL sont en `snake_case`.
@@ -21,7 +22,7 @@ Chaque entité principale exposée par l'API possède :
 - `id BIGINT UNSIGNED` comme clé primaire interne.
 - `uuid CHAR(36) NOT NULL UNIQUE` comme identifiant public.
 
-Utiliser UUID version 7 généré par un composant compatible avec la version de Laravel/PHP installée. Ne pas supposer que `Str::uuid()` produit nécessairement un UUID v7 : vérifier l'API disponible et écrire un test de version.
+Utiliser UUID version 7. Avec Laravel 13, `Str::uuid7()` existe et le trait `HasUuids` génère des UUID v7 par défaut (vérifié dans le code source de `laravel/framework` 13.x). Un test automatisé doit tout de même vérifier que l'identifiant généré est de version 7. Ne pas utiliser `Str::uuid()` (v4) pour les identifiants publics.
 
 Les UUID ne remplacent pas les clés étrangères internes.
 
@@ -40,9 +41,9 @@ Les colonnes `created_at` et `updated_at` sont omises ci-dessous lorsqu'elles so
 | email | VARCHAR(254) | Obligatoire, unique |
 | password | VARCHAR(255) NULL | NULL avant activation |
 | phone | VARCHAR(40) NULL | Facultatif |
-| license_number | VARCHAR(60) NULL | Licence FFTir |
-| birth_date | DATE NULL | Date de naissance |
-| sex | VARCHAR(20) NULL | Valeur contrôlée par enum |
+| license_number | VARCHAR(60) NULL | Licence FFTir : obligatoire pour un `COMPETITOR`, facultative pour `SPORTS_MANAGEMENT` |
+| birth_date | DATE NULL | Obligatoire pour un `COMPETITOR`, facultative pour `SPORTS_MANAGEMENT` |
+| sex | VARCHAR(20) NULL | Enum `M` ou `F` ; obligatoire pour un `COMPETITOR`, facultatif pour `SPORTS_MANAGEMENT` |
 | role | VARCHAR(40) | `SPORTS_MANAGEMENT` ou `COMPETITOR` |
 | status | VARCHAR(30) | `INVITED`, `ACTIVE`, `DISABLED` |
 | email_verified_at | TIMESTAMP NULL | Vérification e-mail |
@@ -53,7 +54,7 @@ Contraintes :
 - Le mot de passe est haché.
 - Ne jamais stocker de mot de passe en clair.
 - Ne pas supprimer physiquement un compte ayant des références historiques.
-- Les règles de nullabilité de licence, date de naissance et sexe doivent être confirmées dans la validation métier avant de les rendre `NOT NULL`.
+- Licence, date de naissance et sexe sont `NULL` en base car facultatifs pour la gestion sportive ; leur présence est obligatoire pour un compétiteur et imposée par la validation serveur (Form Requests) selon le rôle. Une contrainte `CHECK` conditionnelle au rôle peut être ajoutée si elle est validée sur la version MariaDB retenue.
 
 ### 3.2 `user_invitations`
 
@@ -204,7 +205,7 @@ Ne pas supprimer cette association si des séries ou inscriptions y sont rattach
 | created_at / updated_at | TIMESTAMP | |
 
 Contraintes :
-- `capacity >= 0` (la décision d'autoriser zéro capacité doit être confirmée à l'implémentation ; par défaut, préférer une capacité strictement positive).
+- `capacity >= 1` (capacité strictement positive, décision validée) : validation serveur et, si la version MariaDB le garantit, `CHECK`.
 - `start_time < end_time`.
 - La date est dans l'intervalle de la compétition.
 - Séries d'une même discipline et compétition : pas de chevauchement.
@@ -322,7 +323,24 @@ L'utilisateur ne peut consulter que ses propres notifications.
 | sent_at | TIMESTAMP NULL | Envoi |
 | created_at / updated_at | TIMESTAMP | |
 
-Pour tracer précisément chaque tentative, préférer une table enfant `email_attempts` ou une ligne par tentative plutôt que d'écraser l'historique dans un simple compteur. Le choix final doit garantir l'affichage des relances et de leurs résultats.
+Chaque tentative d'envoi est tracée dans la table enfant `email_attempts` (décision validée), sans écraser l'historique. `email_logs.attempt_count` et `status` sont l'état courant dérivé des tentatives.
+
+#### 3.15.1 `email_attempts`
+
+| Colonne | Type indicatif | Règle |
+|---|---|---|
+| id | BIGINT UNSIGNED PK | |
+| email_log_id | BIGINT UNSIGNED FK email_logs | Un `email_logs` a N tentatives ; `RESTRICT` |
+| status | VARCHAR(20) | `SENT` ou `FAILED` |
+| failure_reason | TEXT NULL | Motif d'échec, sans secret |
+| attempted_at | TIMESTAMP | Date de la tentative (UTC) |
+| created_at / updated_at | TIMESTAMP | |
+
+Une ligne par tentative, y compris les relances manuelles. Index `(email_log_id, attempted_at)`.
+
+#### 3.15.2 Sessions
+
+La table Laravel `sessions` (§4) stocke pour chaque session : user-agent brut, adresse IP et dernière activité. Aucune empreinte d'appareil n'est calculée ni stockée. Le libellé lisible (navigateur / système) est calculé à l'affichage à partir du user-agent brut. La session est révocable côté serveur et n'est visible que de son propriétaire.
 
 ### 3.16 `club_settings`
 
@@ -473,17 +491,26 @@ MariaDB ne fournit pas de contrainte d'exclusion temporelle générale équivale
 - Désactivation du dernier membre de gestion sportive interdite.
 - Invalidation des inscriptions futures lors de la désactivation d'un compétiteur.
 
-## 9. Points à confirmer avant migrations définitives
+## 9. Décisions validées (Phase 0) et points restés ouverts
 
-Ne pas inventer les choix suivants :
-1. Nullabilité définitive de la licence, date de naissance et sexe.
-2. Valeurs autorisées exactes pour `sex`.
-3. Possibilité d'une capacité de série égale à zéro.
-4. Fuseau horaire de référence et stratégie de stockage UTC.
-5. Politique exacte de transition entre tous les statuts de compétition.
-6. Champs et format exacts de l'identification d'appareil pour les sessions.
-7. Modèle de détection des connexions inhabituelles.
-8. Détail du schéma des tentatives d'e-mail.
-9. Si des catégories FFTir doivent être calculées et affichées dans les vues compétiteur dès la V1, au-delà de leur paramétrage.
+### 9.1 Décisions validées
 
-Les migrations doivent être générées seulement après validation du schéma détaillé.
+1. Licence FFTir, date de naissance et sexe : obligatoires pour un compétiteur, facultatifs pour un membre de la gestion sportive (§3.1).
+2. `sex` : valeurs `M` et `F`.
+3. Capacité de série strictement positive (`>= 1`) (§3.10).
+4. Fuseau de référence `Europe/Paris` pour les dates/heures métier ; horodatages techniques en UTC, convertis à l'affichage (§1).
+5. Transitions de statut des compétitions : voir `REGLES_METIER.md` §5.2.
+6. Sessions : user-agent brut, IP et dernière activité ; pas d'empreinte d'appareil ; libellé lisible calculé à l'affichage (§3.15.2).
+7. Détection de connexion inhabituelle reportée à la Phase 8 ; en Phase 2 seul `login_logs` est implémenté.
+8. Tentatives d'e-mail : table `email_attempts` liée à `email_logs`, une ligne par tentative (§3.15.1).
+9. Catégorie FFTir en V1 : calcul et paramétrage côté gestion sportive, affichage dans le profil du compétiteur ; ni filtre ni export par catégorie.
+
+### 9.2 Points restés ouverts
+
+- Modèle et paramètres de détection des connexions inhabituelles (Phase 8).
+- Exceptions de catégorie propres à une discipline (non prévues en V1).
+- Forme exacte de l'unicité des inscriptions actives et d'une éventuelle seconde contrainte (§3.11), à vérifier sur la version MariaDB retenue.
+- Nécessité de `CHECK` conditionnels (rôle, capacité, score) selon leur support sur la version MariaDB retenue.
+- Stratégie de sauvegarde et restauration avant production.
+
+Les migrations ne sont générées qu'une fois le schéma détaillé validé en Phase 1/2 ; les points ouverts non bloquants pour la table concernée ne doivent pas être tranchés arbitrairement.

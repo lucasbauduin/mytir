@@ -9,21 +9,21 @@
 - Les changements de périmètre sont documentés et approuvés.
 - La roadmap est une séquence de livraison, pas une autorisation à ignorer les décisions non tranchées.
 
-## Phase 0 — Décisions et préparation
+## Phase 0 — Décisions et préparation — TERMINÉE
 
 ### Travaux
-- Valider le modèle relationnel détaillé.
-- Confirmer les valeurs des enums et nullabilités.
-- Choisir versions exactes PHP, Laravel, Node et MariaDB.
-- Définir conventions de nommage et formatage.
-- Définir stratégie de fuseau horaire.
-- Définir les secrets et environnements.
-- Préparer le dépôt GitHub.
+- [x] Valider le modèle relationnel détaillé (décisions consignées dans `MODELE_DE_DONNEES.md` §9 ; les migrations seront rédigées aux phases concernées).
+- [x] Confirmer les valeurs des enums et nullabilités.
+- [x] Choisir versions exactes PHP, Laravel, Node et MariaDB (`ARCHITECTURE.md` §6.0).
+- [x] Définir conventions de nommage et formatage (`ARCHITECTURE.md` §6.0.2).
+- [x] Définir stratégie de fuseau horaire (`ARCHITECTURE.md` §6.0.1).
+- [x] Définir les secrets et environnements (`ARCHITECTURE.md` §6.0.3).
+- [x] Préparer le dépôt GitHub (branches `main` et `develop` présentes).
 
 ### Critères d'acceptation
 - Les documents fonctionnels et techniques sont versionnés.
-- Les décisions bloquantes pour les migrations sont résolues.
-- Les versions sont compatibles et verrouillées.
+- Les décisions bloquantes pour les migrations sont résolues ; les points restés ouverts (non bloquants) sont listés en `MODELE_DE_DONNEES.md` §9.2.
+- Les versions sont compatibles et documentées ; leur verrouillage technique (lockfiles, `.nvmrc`, tag d'image) est réalisé en Phase 1.
 
 ## Phase 1 — Initialisation
 
@@ -58,7 +58,7 @@
 - Règle du dernier gestionnaire actif.
 - Sessions et révocation.
 - Inactivité et limitations de connexion.
-- Journaux de connexion.
+- Journaux de connexion (seul le journal est implémenté en Phase 2 ; la détection de connexion inhabituelle est en Phase 8).
 
 ### Critères d'acceptation
 - Un utilisateur non authentifié ne peut pas accéder aux fonctions privées.
@@ -170,7 +170,7 @@
 - Relance manuelle des échecs.
 - Publication d'actualités.
 - Rappels à J-7, H-48 et veille au soir.
-- Alertes de connexion inhabituelle.
+- Alertes de connexion inhabituelle (détection reportée ici depuis la Phase 2 ; règles à définir).
 - Queue et Scheduler.
 
 ### Critères d'acceptation

@@ -55,7 +55,7 @@ Les entités créées par un gestionnaire gardent leur créateur historique.
 - Limitation complémentaire par IP.
 - Pas de blocage définitif du compte à la suite d'échecs de connexion.
 - Pas de validation e-mail supplémentaire à chaque connexion depuis un nouvel appareil.
-- Alerte e-mail en cas de connexion considérée inhabituelle.
+- Alerte e-mail en cas de connexion considérée inhabituelle (Phase 8, voir §2.2).
 - Sessions simultanées autorisées.
 - Consultation et révocation des sessions depuis le profil.
 - Déconnexion après 30 minutes d'inactivité pour la gestion sportive et 2 heures pour les compétiteurs.
@@ -74,7 +74,7 @@ Chaque utilisateur consulte uniquement ses propres connexions. La gestion sporti
 
 ### 2.2 Connexion inhabituelle
 
-Une nouvelle adresse IP peut être utilisée comme signal de connexion inhabituelle. La règle précise de détection reste à définir. Ne pas considérer automatiquement une nouvelle IP comme preuve d'accès frauduleux.
+Décision validée : la détection de connexion inhabituelle et l'alerte e-mail associée sont reportées à la Phase 8. En Phase 2, seul le journal de connexion (§2.1) est implémenté. Une nouvelle IP pourra servir de signal, sans être présentée comme une preuve d'accès frauduleux. Les règles précises de détection restent à définir (point ouvert).
 
 ## 3. Saisons et catégories FFTir
 
@@ -83,12 +83,15 @@ Une nouvelle adresse IP peut être utilisée comme signal de connexion inhabitue
 - Les codes et plages de naissance doivent être paramétrables.
 - Les bornes de naissance sont inclusives.
 - Le calcul utilise date de naissance, sexe et saison.
+- Pour un compétiteur, licence FFTir, date de naissance et sexe (`M` ou `F`) sont obligatoires ; pour un membre de la gestion sportive, ils sont facultatifs (décision validée).
 - Les anciennes règles restent conservées.
 - La saison d'une compétition est calculée automatiquement à partir de ses dates.
 - Une compétition doit être intégralement comprise dans une seule saison.
 - Une compétition qui traverse deux saisons est refusée.
 
 Les règles FFTir ne doivent pas être codées en dur.
+
+Décision validée (V1) : la catégorie est calculée et paramétrée côté gestion sportive, et affichée dans le profil du compétiteur. Il n'y a pas de filtre ni d'export par catégorie en V1.
 
 ## 4. Référentiels
 
@@ -126,7 +129,18 @@ La gestion sportive change les statuts manuellement. Aucun changement automatiqu
 - `FINISHED` : compétition terminée, résultats et présences immuables.
 - `CANCELLED` : compétition annulée, séries et inscriptions confirmées annulées.
 
-Les transitions autorisées entre statuts doivent être codées dans une machine à états ou un service centralisé. Les retours en arrière non explicitement décidés ne doivent pas être ajoutés arbitrairement.
+Transitions autorisées (décision validée), codées dans une machine à états ou un service centralisé :
+
+| Depuis | Vers autorisé |
+|---|---|
+| `DRAFT` | `PUBLISHED`, `CANCELLED` |
+| `PUBLISHED` | `REGISTRATIONS_OPEN`, `DRAFT` (tant qu'aucune inscription n'existe), `CANCELLED` |
+| `REGISTRATIONS_OPEN` | `REGISTRATIONS_CLOSED`, `CANCELLED` |
+| `REGISTRATIONS_CLOSED` | `REGISTRATIONS_OPEN` (réouverture), `FINISHED`, `CANCELLED` |
+| `FINISHED` | aucune : statut définitif, sans retour en arrière |
+| `CANCELLED` | aucune : statut définitif |
+
+`CANCELLED` est possible depuis tout statut sauf `FINISHED`. Toute autre transition est refusée. Les conditions de passage à `FINISHED` restent celles définies dans ce document.
 
 ### 5.3 Annonce
 
@@ -159,6 +173,7 @@ Une compétition avec inscriptions ou données historiques ne peut pas être sup
 - Une série complète n'accepte plus d'inscription.
 - Deux séries de même discipline dans une compétition ne peuvent pas se chevaucher.
 - Deux séries de disciplines différentes peuvent se chevaucher.
+- Une capacité est strictement positive (`>= 1`) à la création et à la modification (décision validée).
 - Une capacité peut être augmentée librement.
 - Une capacité ne peut pas être diminuée sous le nombre d'inscriptions confirmées.
 - La capacité ne déclenche pas de notification.

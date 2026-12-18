@@ -164,6 +164,47 @@ Organiser le code autour des domaines fonctionnels (authentification, utilisateu
 
 ## 6. MariaDB et persistance
 
+### 6.0 Versions de référence (vérifiées le 18/12/2026)
+
+| Composant | Version retenue | Source / justification |
+|---|---|---|
+| PHP | 8.4.x (dernière : 8.4.29) | php.net ; supportée par Laravel 13 (PHP 8.3 à 8.5) |
+| Laravel | 13.x (`^13.0` ; dernière : 13.48.0) | Packagist `laravel/framework` ; Laravel 13 requiert PHP `^8.3`, sécurité jusqu'à Q1 2028 (docs Laravel, Support Policy) |
+| Node.js | 26.x LTS « Lithium » (dernière : 26.15.1) | nodejs.org ; LTS actif jusqu'au 20/10/2027 (puis maintenance), fin de vie 30/04/2029 |
+| MariaDB | 12.3 LTS | mariadb.org ; fin de vie 12/06/2029 ; Laravel supporte MariaDB 10.3+ |
+
+Points d'attention :
+- UUID v7 : `Str::uuid7()` est disponible en Laravel 13 et `HasUuids` produit du v7 par défaut ; un test vérifie la version.
+- Alternatives LTS acceptables si un blocage de compatibilité apparaît : Node 24 LTS (fin de vie 30/04/2028) ; MariaDB 11.8 LTS (06/2028) ou 11.4 LTS (05/2029).
+- Les colonnes générées, index uniques et `CHECK` de `MODELE_DE_DONNEES.md` doivent être validés sur MariaDB 12.3 dès la Phase 1/2 ; si un écart est constaté, le signaler avant de changer de version.
+- Les versions exactes sont verrouillées dans `composer.lock`, le lockfile frontend, `.nvmrc`/`engines` et l'image Docker MariaDB (tag précis) lors de la Phase 1. Aucune dépendance n'est ajoutée en Phase 0.
+- Le gestionnaire de paquets frontend (npm ou pnpm) reste à choisir en Phase 1 (point ouvert).
+
+### 6.0.1 Fuseau horaire
+
+- Fuseau métier de référence : `Europe/Paris` (`APP_TIMEZONE` de Laravel pour les calculs de dates/heures métier).
+- Horodatages techniques stockés en UTC en base ; l'API les expose en ISO 8601 avec offset/UTC et le frontend les convertit en `Europe/Paris` à l'affichage.
+- Dates et heures métier (`DATE`/`TIME` des compétitions et séries) sont saisies et affichées dans le fuseau métier, sans conversion.
+- Les tâches planifiées (rappels, purge) raisonnent dans le fuseau métier ; tester les changements d'heure été/hiver.
+
+### 6.0.2 Conventions de nommage et de formatage
+
+- Backend : Laravel Pint (preset Laravel), classes en `PascalCase`, méthodes/variables en `camelCase`, tables/colonnes SQL en `snake_case`, typage PHP explicite.
+- Frontend : TypeScript en mode strict, ESLint et Prettier ; composants en `PascalCase`, hooks `useXxx`, fichiers/variables en `camelCase` ou `kebab-case` selon la convention fixée en Phase 1 pour `frontend/`.
+- Identifiants d'API et enums métier en `UPPER_SNAKE_CASE` pour les valeurs d'enum (ex. `REGISTRATIONS_OPEN`).
+- Les contrôles Pint, ESLint, Prettier, `tsc` et les tests sont exécutés en CI (Phase 1).
+
+### 6.0.3 Secrets et environnements
+
+- Aucun secret dans le dépôt. `.env` n'est jamais versionné ; seul `.env.example` (valeurs factices) l'est.
+- Développement local : `.env` local (Docker Compose) ; secrets de test jetables.
+- CI : GitHub Actions avec secrets de dépôt/environnement GitHub Secrets ; aucune valeur en clair dans les workflows ni les logs.
+- Production : variables d'environnement fournies par l'hébergement ; `APP_KEY`, identifiants base de données et SMTP distincts par environnement.
+- Environnements prévus : local, CI, production. Un environnement de préproduction n'est pas décidé (point ouvert).
+- Les secrets exposés par erreur doivent être révoqués et renouvelés.
+
+### 6.0.4 Persistance
+
 - MariaDB comme base relationnelle.
 - Clés internes `BIGINT UNSIGNED`.
 - Identifiants publics UUID v7 stockés en `CHAR(36)`, avec index unique.
@@ -214,7 +255,7 @@ Distinguer :
 
 - Notifications internes persistées et consultables dans l'application.
 - E-mails sortants.
-- Journal des tentatives d'e-mail.
+- Journal des tentatives d'e-mail (`email_logs` et `email_attempts`, une ligne par tentative).
 
 Un échec d'envoi d'e-mail ne doit pas annuler une opération métier déjà validée. La création des notifications et la planification des e-mails doivent être fiables. Utiliser le mécanisme after-commit ou une stratégie transactionnelle équivalente.
 
@@ -248,7 +289,7 @@ Les exports doivent respecter strictement les permissions et ne jamais inclure l
 - Accès minimal aux journaux de sécurité.
 - Filtrage serveur des ressources personnelles.
 
-Les paramètres exacts de détection d'une IP « inhabituelle » restent à définir. Une nouvelle IP peut servir de signal, mais ne doit pas être présentée comme une preuve d'intrusion.
+La détection d'une IP « inhabituelle » est reportée à la Phase 8 (décision validée) ; ses paramètres restent à définir. En Phase 2, seul le journal de connexion est implémenté. Une nouvelle IP pourra servir de signal, mais ne doit pas être présentée comme une preuve d'intrusion. Les sessions conservent user-agent brut, IP et dernière activité, sans empreinte d'appareil.
 
 ## 11. Journalisation
 

@@ -10,9 +10,9 @@ Ce dépôt contient la documentation de référence initiale. Les choix décrits
 
 ## Stack cible
 
-- Backend : PHP 8.4 et Laravel, dernière version stable compatible au démarrage.
+- Backend : PHP 8.4 et Laravel 13.x.
 - Frontend : React + TypeScript + Vite.
-- Base de données : MariaDB.
+- Base de données : MariaDB 12.3 LTS.
 - Authentification : Laravel Sanctum.
 - API : REST/JSON versionnée sous `/api/v1/`.
 - UI : Tailwind CSS et shadcn/ui.
@@ -24,7 +24,7 @@ Ce dépôt contient la documentation de référence initiale. Les choix décrits
 - Environnement local : Docker Compose.
 - CI : GitHub Actions.
 
-Les versions exactes des dépendances seront déterminées au démarrage du projet et verrouillées dans les fichiers de dépendances.
+Les versions de référence (PHP 8.4, Laravel 13.x, Node.js 26 LTS, MariaDB 12.3 LTS) sont documentées dans `docs/ARCHITECTURE.md` §6.0 ; les versions exactes seront verrouillées dans les fichiers de dépendances en Phase 1.
 
 ## Structure cible
 
@@ -156,6 +156,6 @@ Les changements sont proposés par Pull Request vers `develop`. Une version vali
 
 ## Décisions et ambiguïtés
 
-Cette documentation consolide les décisions fonctionnelles actuellement connues. Elle ne remplace pas la validation des points explicitement laissés ouverts, notamment certains détails de schéma, la politique exacte de transitions de statuts et les paramètres précis de détection d'une connexion inhabituelle.
+Cette documentation consolide les décisions fonctionnelles actuellement connues, y compris les décisions de la Phase 0 (voir `docs/MODELE_DE_DONNEES.md` §9). Elle ne remplace pas la validation des points explicitement laissés ouverts, notamment les paramètres précis de détection d'une connexion inhabituelle (Phase 8) et les points listés en §9.2 du modèle de données.
 
 Toute évolution d'une règle doit être reflétée dans les documents concernés et accompagnée de tests.

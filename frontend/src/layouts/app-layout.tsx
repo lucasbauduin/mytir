@@ -1,0 +1,28 @@
+import { Outlet } from 'react-router'
+
+import { Button } from '@/components/ui/button'
+import { useCurrentUser, useLogout } from '@/features/auth/use-auth'
+
+export function AppLayout() {
+  const { data: user } = useCurrentUser()
+  const logout = useLogout()
+
+  return (
+    <>
+      <div className="bg-card border-b">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-4 px-4 py-2 text-sm">
+          <span>{user ? `${user.first_name} ${user.last_name}` : ''}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => logout.mutate()}
+            disabled={logout.isPending}
+          >
+            Se déconnecter
+          </Button>
+        </div>
+      </div>
+      <Outlet />
+    </>
+  )
+}

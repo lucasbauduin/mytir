@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Contracts\CompetitionRegistrationInspector;
 use App\Services\Club\ClubSettings;
+use App\Services\Competition\NoRegistrationInspector;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -17,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(ClubSettings::class);
+        $this->app->bind(CompetitionRegistrationInspector::class, NoRegistrationInspector::class);
     }
 
     /**

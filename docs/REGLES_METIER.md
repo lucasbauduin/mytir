@@ -232,6 +232,29 @@ L'archivage masque la compétition des listes ordinaires, mais elle reste consul
 
 Une compétition avec inscriptions ou données historiques ne peut pas être supprimée physiquement. Une compétition en brouillon sans association historique peut l'être.
 
+### 5.6 Mise en œuvre Phase 4, lot A (socle)
+
+Décisions validées :
+- Modifications selon le statut : tout est modifiable en brouillon ; ensuite nom, description et stand restent modifiables ; dates et disciplines ne le sont qu'en brouillon ou publié sans inscription ; plus rien en `FINISHED` / `CANCELLED`. Codes d'erreur 422 : `COMPETITION_NOT_EDITABLE`, `COMPETITION_DATES_LOCKED`, `COMPETITION_DISCIPLINES_LOCKED`. L'existence d'inscriptions passe par `CompetitionRegistrationInspector` (renvoie `false` jusqu'à la Phase 6).
+- Visibilité : la gestion voit tout ; les compétiteurs ne voient ni les brouillons ni les archivées (404 y compris en accès direct) ; les compétitions `CANCELLED` non archivées leur restent visibles avec leur statut.
+- L'archivage (réservé à `FINISHED` / `CANCELLED`) et l'annulation relèvent du lot B.
+- Les dates passées sont autorisées à la création par la gestion.
+- La saison est calculée par `SeasonResolver` : refus 422 si la compétition est à cheval sur deux saisons, hors saison, ou si la saison est inactive.
+- `assertActive()` est appliqué aux disciplines et stands lors d'une création ou d'un ajout ; une discipline ou un stand devenu inactif reste visible et associé.
+- Audit : `COMPETITION_CREATED`, `COMPETITION_UPDATED` (anciennes et nouvelles valeurs).
+
+Défauts proposés, à confirmer :
+1. Une liste de disciplines vide est admise en brouillon.
+2. Le retrait d'une discipline suit les règles d'édition ; ses liens avec séries et inscriptions seront contrôlés en Phases 5 et 6.
+3. La saison inactive est contrôlée à la création et lorsque les dates changent de saison.
+4. Pas de suppression (`DELETE`) de compétition au lot A.
+5. `PATCH` : `discipline_ids` est la liste complète.
+6. Pas d'unicité du nom.
+7. Archivées exclues par défaut côté gestion (`archived=exclude|include|only`).
+8. Tri par `start_date` décroissante.
+
+Limite connue : la sérialisation concurrente (ordre de verrouillage saison → stand → disciplines) est vérifiée par l'ordre des requêtes `FOR UPDATE`, car les tests sous `RefreshDatabase` ne permettent pas deux connexions réellement concurrentes.
+
 ## 6. Séries
 
 - Une série appartient à une discipline d'une compétition.

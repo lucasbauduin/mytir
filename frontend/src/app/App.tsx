@@ -4,6 +4,9 @@ import { AppProviders } from '@/app/providers'
 import { ProtectedRoute } from '@/features/auth/protected-route'
 import { AppLayout } from '@/layouts/app-layout'
 import { ActivationPage } from '@/pages/activation-page'
+import { CompetitionCreatePage } from '@/pages/competition-create-page'
+import { CompetitionDetailPage } from '@/pages/competition-detail-page'
+import { CompetitionsPage } from '@/pages/competitions-page'
 import { ClubSettingsPage } from '@/pages/club-settings-page'
 import { DisciplinesPage } from '@/pages/disciplines-page'
 import { AgeCategoriesPage } from '@/pages/age-categories-page'
@@ -44,6 +47,15 @@ export default function App() {
               <Route path="/invitations" element={<InvitationPage />} />
               <Route path="/comptes" element={<UsersPage />} />
               <Route path="/comptes/:id" element={<UserDetailPage />} />
+              <Route path="/competitions" element={<CompetitionsPage />} />
+              <Route
+                path="/competitions/nouvelle"
+                element={<CompetitionCreatePage />}
+              />
+              <Route
+                path="/competitions/:id"
+                element={<CompetitionDetailPage />}
+              />
               <Route path="/saisons" element={<SeasonsPage />} />
               <Route path="/saisons/:id" element={<SeasonDetailPage />} />
               <Route path="/categories" element={<AgeCategoriesPage />} />

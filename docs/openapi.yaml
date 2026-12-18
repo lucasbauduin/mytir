@@ -23,6 +23,7 @@ tags:
   - name: Notifications
   - name: E-mails
   - name: Statistiques
+  - name: Tableau de bord
 paths:
   /health:
     get:
@@ -2313,6 +2314,30 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
+  /me/dashboard:
+    get:
+      tags: [Tableau de bord]
+      summary: Mon tableau de bord (compétiteur)
+      description: |
+        Tout compte actif authentifié (y compris la gestion sportive, pour ses propres données) ; uniquement les données du compte connecté,
+        aucun identifiant interne ni identité de gestionnaire. Dates ISO 8601 en Europe/Paris.
+        « À venir » : inscription `CONFIRMED`, série non annulée et non commencée, compétition `PUBLISHED`, `REGISTRATIONS_OPEN` ou `REGISTRATIONS_CLOSED`.
+        `next_competitions` : au plus 5 compétitions distinctes, triées par première série à venir. `registrations` : au plus 10 inscriptions à venir
+        (`registrations_count` est le total). `recent_results` : au plus 5 résultats, de la série la plus récente à la plus ancienne, conservés même si l'inscription,
+        la série ou la compétition est ensuite annulée. `category` : catégorie de la saison courante (états `computed` / `not_computed`, dont `no_season`).
+        `upcoming_reminders` : au plus 5 échéances futures de rappel (§10), hors rappels déjà envoyés et rappels rétroactifs.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Tableau de bord.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompetitorDashboardEnvelope' }
+        '401':
+          description: Non authentifié, session expirée ou compte désactivé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
   /me/history:
     get:
       tags: [Journal d'audit]
@@ -3385,6 +3410,72 @@ components:
           properties:
             id: { type: string, format: uuid }
             name: { type: string }
+    DashboardSeries:
+      type: object
+      required: [date, start_time, end_time, is_cancelled, discipline, competition]
+      properties:
+        date: { type: string, format: date }
+        start_time: { type: string, example: '09:00' }
+        end_time: { type: string, example: '10:30' }
+        is_cancelled: { type: boolean }
+        discipline:
+          type: object
+          properties:
+            name: { type: string }
+        competition:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            status: { type: string }
+    CompetitorDashboard:
+      type: object
+      required: [next_competitions, registrations, registrations_count, recent_results, category, upcoming_reminders]
+      properties:
+        next_competitions:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              status: { type: string }
+              series_count: { type: integer, minimum: 1 }
+              next_series: { $ref: '#/components/schemas/DashboardSeries' }
+        registrations:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              series: { $ref: '#/components/schemas/DashboardSeries' }
+        registrations_count: { type: integer, minimum: 0 }
+        recent_results:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            properties:
+              score: { type: string, example: '95.50' }
+              updated_at: { type: string, format: date-time }
+              series: { $ref: '#/components/schemas/DashboardSeries' }
+        category: { $ref: '#/components/schemas/CategoryResult' }
+        upcoming_reminders:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            properties:
+              type: { type: string, enum: [SEVEN_DAYS, FORTY_EIGHT_HOURS, EVENING_BEFORE] }
+              due_at: { type: string, format: date-time }
+              series: { $ref: '#/components/schemas/DashboardSeries' }
+    CompetitorDashboardEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/CompetitorDashboard' }
     CategoryResultEnvelope:
       type: object
       properties:

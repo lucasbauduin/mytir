@@ -211,7 +211,7 @@ Découpage en 4 lots. **Lot A (infrastructure e-mail et notifications internes) 
 
 ### Découpage
 - [x] Lot A : statistiques et tableau de bord de la gestion sportive (`GET /api/v1/stats` réservé à la gestion sportive, filtre par saison, page `/statistiques`, décisions en `REGLES_METIER.md` §14).
-- [ ] Lot B : tableau de bord compétiteur.
+- [x] Lot B : tableau de bord compétiteur (`GET /api/v1/me/dashboard`, page `/tableau-de-bord`, accueil des compétiteurs ; décisions en `REGLES_METIER.md` §11). **Phase 10 terminée.**
 
 ### Travaux
 - Tableau de bord gestion sportive.

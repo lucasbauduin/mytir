@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\LoginHistoryController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MeSessionController;
+use App\Http\Controllers\Api\V1\MyDashboardController;
 use App\Http\Controllers\Api\V1\MyHistoryController;
 use App\Http\Controllers\Api\V1\MyHistoryExportController;
 use App\Http\Controllers\Api\V1\NewsController;
@@ -61,6 +62,7 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
     Route::delete('/me/sessions', [MeSessionController::class, 'destroyOthers'])
         ->middleware('reauth')->name('me.sessions.destroy-others');
     Route::delete('/me/sessions/{session}', [MeSessionController::class, 'destroy'])->name('me.sessions.destroy');
+    Route::get('/me/dashboard', MyDashboardController::class)->name('me.dashboard');
     Route::get('/me/history', MyHistoryController::class)->name('me.history');
     Route::get('/me/history/export', MyHistoryExportController::class)
         ->middleware('throttle:history-export')->name('me.history.export');

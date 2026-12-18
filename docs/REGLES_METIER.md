@@ -576,6 +576,15 @@ Compétiteur :
 - Notifications non lues.
 - Accès rapide à ses compétitions et inscriptions.
 
+Décisions du lot B de la Phase 10 (tableau de bord compétiteur) :
+- Le contenu du tableau de bord compétiteur n'étant pas détaillé ci-dessus, le périmètre validé est : prochaines compétitions où le compte est inscrit, inscriptions en cours, derniers résultats, catégorie de la saison courante et rappels à venir. « Compétitions ouvertes » et « notifications non lues » ne sont pas des blocs : la page propose des liens rapides vers les compétitions, les inscriptions, les notifications et l'historique.
+- `GET /api/v1/me/dashboard` : tout compte actif authentifié (la gestion sportive y voit ses propres données), strictement limité au compte connecté ; aucune donnée d'un autre compte, aucun identifiant interne, aucune identité de gestionnaire ; dates en Europe/Paris.
+- « À venir » : inscription `CONFIRMED`, série non annulée et non commencée (début en Europe/Paris postérieur à l'instant courant), compétition `PUBLISHED`, `REGISTRATIONS_OPEN` ou `REGISTRATIONS_CLOSED` (mêmes statuts que les rappels, §10).
+- Prochaines compétitions : compétitions distinctes, triées par première série à venir, 5 au plus (nombre de séries du compte et première série). Inscriptions en cours : 10 au plus par date/heure croissante, avec le total. Derniers résultats : 5 au plus, de la série la plus récente à la plus ancienne, conservés même si l'inscription, la série ou la compétition est annulée (§8.2).
+- Catégorie : calcul existant (§3), états calculée / non calculée (données manquantes, aucune règle, aucune saison courante).
+- Rappels à venir : 5 au plus, échéances futures (calcul de §10) des inscriptions éligibles, hors rappels déjà envoyés (`reminder_deliveries`) et hors rappels rétroactifs.
+- Pas de graphiques en V1. Accueil : un compétiteur est redirigé de `/` vers `/tableau-de-bord` ; l'accueil de la gestion sportive est inchangé (son tableau de bord reste `/statistiques`).
+
 ## 12. Listes et exports
 
 La gestion sportive peut filtrer les inscriptions par compétition, discipline, série, nom et prénom.

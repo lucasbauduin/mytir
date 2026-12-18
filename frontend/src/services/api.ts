@@ -6,6 +6,7 @@ export class ApiError extends Error {
   readonly status: number
   readonly fieldErrors: Record<string, string[]>
   readonly retryAfter: number | null
+  readonly code: string | null
 
   constructor(
     status: number,
@@ -13,6 +14,7 @@ export class ApiError extends Error {
     options: {
       fieldErrors?: Record<string, string[]>
       retryAfter?: number | null
+      code?: string | null
     } = {},
   ) {
     super(message)
@@ -20,6 +22,7 @@ export class ApiError extends Error {
     this.status = status
     this.fieldErrors = options.fieldErrors ?? {}
     this.retryAfter = options.retryAfter ?? null
+    this.code = options.code ?? null
   }
 }
 
@@ -27,6 +30,7 @@ const errorBodySchema = z.object({
   message: z.string().optional(),
   errors: z.record(z.string(), z.array(z.string())).optional(),
   retry_after: z.number().optional(),
+  code: z.string().optional(),
 })
 
 function readCookie(name: string): string | null {
@@ -66,6 +70,7 @@ async function request(
       {
         fieldErrors: details.errors,
         retryAfter: details.retry_after ?? null,
+        code: details.code ?? null,
       },
     )
   }
@@ -89,11 +94,34 @@ export async function apiPost<T>(
 }
 
 /** Requête sans corps de réponse (204). */
-export async function apiPostEmpty(path: string): Promise<void> {
-  await request('POST', path, {})
+export async function apiPostEmpty(
+  path: string,
+  body: unknown = {},
+): Promise<void> {
+  await request('POST', path, body)
 }
 
 /** Initialise le cookie CSRF (Sanctum SPA) avant une requête d'écriture. */
 export async function ensureCsrfCookie(): Promise<void> {
   await request('GET', '/auth/csrf-cookie')
+}
+
+export async function apiPatch<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  body: unknown,
+): Promise<T> {
+  return schema.parse(await request('PATCH', path, body))
+}
+
+export async function apiDelete<T>(
+  path: string,
+  schema: z.ZodType<T>,
+): Promise<T> {
+  return schema.parse(await request('DELETE', path))
+}
+
+/** Requête DELETE sans corps de réponse (204). */
+export async function apiDeleteEmpty(path: string): Promise<void> {
+  await request('DELETE', path)
 }

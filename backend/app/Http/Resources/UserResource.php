@@ -25,6 +25,7 @@ class UserResource extends JsonResource
             'sex' => $this->sex?->value,
             'role' => $this->role->value,
             'status' => $this->status->value,
+            'pending_email' => $this->when($request->routeIs('me', 'me.update'), fn () => $this->pendingEmailChange()?->new_email),
         ];
     }
 }

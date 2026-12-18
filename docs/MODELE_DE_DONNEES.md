@@ -72,6 +72,20 @@ Ne jamais journaliser le token en clair. Définir une stratégie pour invalider 
 
 État d'implémentation : la table est créée au lot A (clés étrangères `RESTRICT`, index `(user_id, accepted_at)`) ; la logique est livrée au lot B : `token_hash` est un SHA-256 (index unique) ; une nouvelle invitation met `expires_at` à l'instant présent sur les invitations non acceptées du compte (stratégie d'invalidation) ; `accepted_at` est renseigné à l'activation. Le lot B ajoute aussi la table `password_reset_tokens` (broker Laravel, jeton haché).
 
+### 3.2 bis `email_change_requests` (lot C)
+
+| Colonne | Type indicatif | Règle |
+|---|---|---|
+| id | BIGINT UNSIGNED PK | |
+| user_id | BIGINT UNSIGNED FK users | Compte demandeur (`RESTRICT`) |
+| new_email | VARCHAR(254) | Adresse à valider |
+| token_hash | VARCHAR(255) | SHA-256 du jeton (index unique), jamais en clair |
+| expires_at | TIMESTAMP | Expiration (24 h par défaut) |
+| confirmed_at | TIMESTAMP NULL | Validation |
+| created_at / updated_at | TIMESTAMP | |
+
+Une nouvelle demande invalide les précédentes non confirmées ; l'adresse du compte ne change qu'à la confirmation (en transaction, avec verrou et revérification d'unicité).
+
 ### 3.3 `sport_seasons`
 
 | Colonne | Type indicatif | Règle |

@@ -56,12 +56,12 @@ Décisions validées : l'annulation des inscriptions futures d'un compétiteur d
 - [x] Création du premier compte de gestion sportive par commande Artisan (lot A).
 - [x] Invitations et activation (lot B).
 - [x] Réinitialisation de mot de passe (lot B).
-- Profil personnel.
-- Validation de changement d'e-mail.
+- [x] Profil personnel (lot C).
+- [x] Validation de changement d'e-mail (lot C).
 - Gestion des comptes par gestion sportive.
 - Désactivation et réactivation.
 - Règle du dernier gestionnaire actif.
-- Sessions et révocation.
+- [x] Sessions et révocation (lot C ; inclut réauthentification pour opérations sensibles et historique de ses propres connexions).
 - [x] Inactivité et limitations de connexion (lot A).
 - [x] Journaux de connexion (lot A ; seul le journal est implémenté en Phase 2 ; la détection de connexion inhabituelle est en Phase 8).
 

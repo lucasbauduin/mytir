@@ -2,6 +2,7 @@
 
 namespace App\Services\Account;
 
+use App\Jobs\SendEmailChangeEmail;
 use App\Jobs\SendInvitationEmail;
 use App\Jobs\SendPasswordResetEmail;
 use Throwable;
@@ -17,6 +18,11 @@ class AccountMailDispatcher
     public function passwordReset(int $userId, string $token): void
     {
         $this->safely(fn () => SendPasswordResetEmail::dispatch($userId, $token));
+    }
+
+    public function emailChange(int $requestId, string $token): void
+    {
+        $this->safely(fn () => SendEmailChangeEmail::dispatch($requestId, $token));
     }
 
     private function safely(callable $dispatch): void

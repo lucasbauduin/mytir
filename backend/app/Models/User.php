@@ -9,6 +9,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
@@ -57,6 +58,18 @@ class User extends Authenticatable
     public function getRouteKeyName(): string
     {
         return 'uuid';
+    }
+
+    /** @return HasMany<EmailChangeRequest, $this> */
+    public function emailChangeRequests(): HasMany
+    {
+        return $this->hasMany(EmailChangeRequest::class);
+    }
+
+    public function pendingEmailChange(): ?EmailChangeRequest
+    {
+        return $this->emailChangeRequests()->whereNull('consumed_at')->whereNull('cancelled_at')
+            ->where('expires_at', '>', now())->latest('id')->first();
     }
 
     public function isSportsManagement(): bool

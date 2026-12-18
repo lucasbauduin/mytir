@@ -31,6 +31,7 @@ class AuthController extends Controller
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
         $request->session()->put('last_activity_at', now()->timestamp);
+        $request->session()->put('reauthenticated_at', now()->timestamp);
 
         return (new UserResource($user))->response();
     }

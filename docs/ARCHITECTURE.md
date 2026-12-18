@@ -293,6 +293,8 @@ Mise en œuvre (Phase 2, lot A) : Sanctum en mode SPA (`statefulApi`) avec sessi
 
 Point d'extension : `App\Contracts\CompetitorDeactivationHandler` (handlers étiquetés `competitor.deactivation`, exécutés par `CompetitorDeactivationHooks`) sera appelé lors de la désactivation d'un compétiteur (lot D) ; aucun handler n'existe en Phase 2.
 
+Mise en œuvre (Phase 2, lot C) : le middleware `reauth` (`EnsureRecentAuthentication`) exige un horodatage `reauthenticated_at` en session de moins de `reauth_window_minutes` (sinon 403 `REAUTH_REQUIRED`) ; `POST /auth/reauthenticate` le renouvelle et la connexion le renseigne. Les sessions de `/me/sessions` sont lues dans la table `sessions` ; leur identifiant public est un HMAC opaque (`SessionHandle`), l'identifiant réel n'est jamais exposé. Le changement d'e-mail passe par `email_change_requests` (jeton haché, queue `SendEmailChangeEmail`).
+
 La détection d'une IP « inhabituelle » est reportée à la Phase 8 (décision validée) ; ses paramètres restent à définir. En Phase 2, seul le journal de connexion est implémenté. Une nouvelle IP pourra servir de signal, mais ne doit pas être présentée comme une preuve d'intrusion. Les sessions conservent user-agent brut, IP et dernière activité, sans empreinte d'appareil.
 
 ## 11. Journalisation

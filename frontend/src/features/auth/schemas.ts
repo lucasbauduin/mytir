@@ -11,6 +11,7 @@ export const userSchema = z.object({
   sex: z.enum(['M', 'F']).nullable(),
   role: z.enum(['SPORTS_MANAGEMENT', 'COMPETITOR']),
   status: z.enum(['INVITED', 'ACTIVE', 'DISABLED']),
+  pending_email: z.string().nullable().optional(),
 })
 
 export const userResponseSchema = z.object({ data: userSchema })

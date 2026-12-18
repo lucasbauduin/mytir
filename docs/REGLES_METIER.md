@@ -84,6 +84,19 @@ Les entités créées par un gestionnaire gardent leur créateur historique.
 - Décision validée : l'annulation des inscriptions futures d'un compétiteur désactivé (§1.4, points 2 et 3) sera branchée en Phase 6 ; la Phase 2 fournit seulement un point d'extension appelé à la désactivation.
 - Décision validée : la récupération assistée de compte est hors Phase 2.
 
+### 2.0.1 Mise en œuvre (Phase 2, lot C : profil, sessions, réauthentification)
+
+Hypothèses retenues par défaut à la livraison du lot C, **à valider par le propriétaire** (le plan présenté n'a pas reçu de réponse explicite sur ces points) :
+
+- Q1 : un utilisateur ne modifie lui-même que son nom, son prénom et son téléphone. Licence, date de naissance et sexe (qui déterminent la catégorie FFTir) relèvent de la gestion sportive (lot D). L'e-mail suit la procédure de validation ci-dessous.
+- Q2 : les opérations sensibles exigeant une réauthentification récente sont le changement d'adresse e-mail et la révocation de toutes les autres sessions. Le changement de mot de passe exige le mot de passe actuel. La révocation d'une seule session n'exige pas de réauthentification. Fenêtre de réauthentification : 10 minutes (`reauth_window_minutes`) ; une connexion récente compte comme réauthentification. Mot de passe erroné : mêmes limitations progressives que la connexion.
+- Q3 : le lien de validation d'un nouvel e-mail est à usage unique et valable 24 h (`email_change_ttl_hours`) ; l'ancienne adresse reste active jusqu'à validation et reçoit une notification après changement ; une nouvelle demande annule la précédente. La réponse à la demande est identique que l'adresse soit libre ou non. La confirmation est publique (le jeton suffit, limitée par IP) car le lien peut être ouvert hors session ; elle met `email_verified_at` à jour.
+- Q4 : « déconnecter toutes les autres sessions » est proposé.
+- Q5 : les révocations de session et les consultations ne sont pas auditées ; changement de profil, de mot de passe et d'e-mail le sont (sans secret). Aucun e-mail n'est envoyé à la révocation de session.
+- Q6 : le changement de mot de passe révoque les autres sessions.
+
+Un utilisateur ne voit et ne révoque que ses propres sessions ; la session courante n'est pas révocable par cette voie (utiliser la déconnexion). L'identifiant exposé d'une session est opaque. L'historique de connexions personnel liste les événements `login_logs` du compte (succès et échecs ciblant le compte), paginés, sans l'adresse saisie. La purge à 12 mois reste à livrer avec les tâches planifiées.
+
 ### 2.1 Journaux de connexion
 
 Enregistrer les connexions réussies et tentatives échouées, horodatage, IP, compte identifié si possible et user-agent.

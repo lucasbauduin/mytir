@@ -9,9 +9,11 @@ use App\Exceptions\DomainRuleException;
 use App\Models\EmailChangeRequest;
 use App\Models\EmailLog;
 use App\Models\News;
+use App\Models\Registration;
 use App\Models\User;
 use App\Models\UserInvitation;
 use App\Services\Account\InvitationToken;
+use App\Services\Reminder\ReminderEligibility;
 use Illuminate\Support\Facades\Password;
 
 /**
@@ -117,6 +119,13 @@ class EmailRetryPreparer
     {
         if (! $user->isActive() || $user->email !== $log->recipient) {
             throw $this->unavailable();
+        }
+
+        if ($log->type->isReminder()) {
+            $registration = $log->registration_id === null ? null : Registration::find($log->registration_id);
+            if ($registration === null || ! app(ReminderEligibility::class)->isEligible($registration)) {
+                throw $this->unavailable();
+            }
         }
 
         return [

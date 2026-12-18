@@ -247,6 +247,8 @@ Utiliser les Jobs pour :
 
 Le Scheduler Laravel est déclenché par cron chaque minute (en Docker Compose : service `scheduler`, `php artisan schedule:work`). Les jobs sont traités par le service `queue-worker` (`php artisan queue:work --tries=3`). Après un déploiement, redémarrer le worker pour recharger le code.
 
+Rappels (Phase 8, lot D) : la commande `php artisan reminders:send` est planifiée chaque minute (`withoutOverlapping`, `routes/console.php`). Elle ne s'appuie sur aucun planning pré-calculé : à chaque passage, `ReminderDispatcher` recalcule les échéances (`ReminderSchedule`, `Europe/Paris`) depuis les inscriptions courantes et crée, dans une transaction (verrou de l'inscription), une ligne `reminder_deliveries` (unique destinataire/série/type) puis la notification interne et le journal d'e-mail ; l'envoi part ensuite via `DeliverEmail`. Fenêtre de rattrapage : `REMINDERS_CATCH_UP_HOURS` (6 h). Si le scheduler est arrêté, les rappels échus depuis moins de cette durée sont envoyés au redémarrage ; au-delà ils sont perdus. Exploitation : le service `scheduler` et le service `queue-worker` doivent tourner ; en production, un cron `* * * * * php artisan schedule:run` remplace `schedule:work`. Exécution manuelle sûre : `php artisan reminders:send` (idempotente).
+
 Job d'e-mail `DeliverEmail` : 3 tentatives, délai de reprise de 60 s puis 300 s, payload chiffré (`ShouldBeEncrypted`), dispatch after-commit. Il est rejouable : un e-mail déjà `SENT` n'est jamais renvoyé.
 
 Les jobs doivent être idempotents lorsque le même événement peut être relancé. Les rappels doivent éviter les envois en double.

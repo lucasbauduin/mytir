@@ -164,9 +164,9 @@ Découpage en deux lots. **Lot A (présences et émargement) : réalisé** — l
 - [x] Une compétition ne passe à `FINISHED` que si toutes les conditions sont respectées (hors condition sur les séries, §6.3).
 - [x] Présences et résultats sont immuables après fin.
 
-## Phase 8 — Communication et actualités
+## Phase 8 — Communication et actualités (réalisée)
 
-Découpage en 4 lots. **Lot A (infrastructure e-mail et notifications internes) : réalisé** — `email_logs`/`email_attempts`, `DeliverEmail`, relance manuelle, journal des e-mails, notifications internes (cloche et page), services `queue-worker` et `scheduler`, migration des e-mails existants. **Lot B (actualités) : réalisé** — table `news`, cycle de vie (publier, dépublier, archiver, republier, supprimer un brouillon), annonce unique à la première publication (notification interne et e-mail à tous les comptes actifs), pages de gestion et de consultation. **Lot C (notifications métier) : réalisé** — 7 événements d'inscription et d'annulation (REGLES_METIER §10), notification interne et un e-mail par destinataire, branchés sur les points d'extension des Phases 5 à 7 ; non traités : annonce d'une compétition (à trancher), résultats, changements de statut de compétition. Lot D : rappels.
+Découpage en 4 lots. **Lot A (infrastructure e-mail et notifications internes) : réalisé** — `email_logs`/`email_attempts`, `DeliverEmail`, relance manuelle, journal des e-mails, notifications internes (cloche et page), services `queue-worker` et `scheduler`, migration des e-mails existants. **Lot B (actualités) : réalisé** — table `news`, cycle de vie (publier, dépublier, archiver, republier, supprimer un brouillon), annonce unique à la première publication (notification interne et e-mail à tous les comptes actifs), pages de gestion et de consultation. **Lot C (notifications métier) : réalisé** — 7 événements d'inscription et d'annulation (REGLES_METIER §10), notification interne et un e-mail par destinataire, branchés sur les points d'extension des Phases 5 à 7 ; non traités : annonce d'une compétition (à trancher), résultats, changements de statut de compétition. **Lot D (rappels) : réalisé** — rappels J-7, H-48 et veille au soir (commande `reminders:send` planifiée chaque minute, table `reminder_deliveries` d'idempotence, fenêtre de rattrapage de 6 h, pas de rappel rétroactif). **Phase 8 terminée**, à l'exception de l'alerte de connexion inhabituelle (règles non définies, hors Phase 8).
 
 ### Travaux
 - Notifications internes.
@@ -175,7 +175,7 @@ Découpage en 4 lots. **Lot A (infrastructure e-mail et notifications internes) 
 - Relance manuelle des échecs.
 - Publication d'actualités.
 - Rappels à J-7, H-48 et veille au soir.
-- Alertes de connexion inhabituelle (détection reportée ici depuis la Phase 2 ; règles à définir).
+- Alertes de connexion inhabituelle (détection reportée ici depuis la Phase 2 ; règles à définir) : *hors Phase 8, non implémentée*.
 - Queue et Scheduler.
 
 ### Critères d'acceptation

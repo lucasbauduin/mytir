@@ -395,6 +395,22 @@ La table Laravel `sessions` (§4) stocke pour chaque session : user-agent brut, 
 
 Implémentation (lot A) : driver de session `database` ; la table `sessions` ajoute à la table Laravel standard une clé étrangère nommée `sessions_user_id_foreign` vers `users` (`RESTRICT`). Les colonnes `ip_address`, `user_agent` et `last_activity` sont fournies par Laravel. L'inactivité (30 min gestion sportive, 2 h compétiteur) est appliquée par middleware.
 
+#### 3.15.3 `reminder_deliveries`
+
+Suivi d'idempotence des rappels automatiques (Phase 8, lot D ; REGLES_METIER §10). Une ligne par rappel créé ; aucune purge automatique.
+
+| Colonne | Type indicatif | Règle |
+|---|---|---|
+| id | BIGINT UNSIGNED PK | |
+| user_id | BIGINT UNSIGNED FK users | Destinataire ; `RESTRICT` |
+| series_id | BIGINT UNSIGNED FK series | Série concernée ; `RESTRICT` |
+| registration_id | BIGINT UNSIGNED FK registrations | Inscription ayant déclenché le rappel ; `RESTRICT` |
+| type | VARCHAR(30) | `SEVEN_DAYS`, `FORTY_EIGHT_HOURS`, `EVENING_BEFORE` |
+| due_at | TIMESTAMP | Échéance calculée (UTC) |
+| created_at | TIMESTAMP | Création |
+
+Contrainte unique `(user_id, series_id, type)` : un destinataire ne reçoit qu'un rappel de chaque type pour une série, même après annulation puis réinscription ou rejeu du scheduler. Les e-mails de rappel sont journalisés dans `email_logs` (types `REMINDER_7_DAYS`, `REMINDER_48_HOURS`, `REMINDER_EVENING_BEFORE`, `registration_id` renseigné).
+
 ### 3.16 `club_settings`
 
 Une seule ligne de paramètres est prévue.

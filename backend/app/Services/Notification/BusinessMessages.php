@@ -4,10 +4,12 @@ namespace App\Services\Notification;
 
 use App\Enums\EmailType;
 use App\Enums\RegistrationCancellationReason;
+use App\Enums\ReminderType;
 use App\Models\Competition;
 use App\Models\Registration;
 use App\Models\Series;
 use App\Models\User;
+use App\Services\Reminder\ReminderEligibility;
 
 /**
  * Construit les messages métier (REGLES_METIER §10) à partir des données courantes.
@@ -32,8 +34,31 @@ class BusinessMessages
             EmailType::SeriesCancelled => $registration ? $this->seriesCancelled($registration) : null,
             EmailType::CompetitionCancelled => $this->competitionCancelled($recipient, $references['competition_id'] ?? null),
             EmailType::CompetitorDeactivated => $this->competitorDeactivated($references['subject_user_id'] ?? null, (int) ($references['cancelled_count'] ?? 0)),
+            EmailType::Reminder7Days => $registration ? $this->reminderIfEligible($registration, ReminderType::SevenDays) : null,
+            EmailType::Reminder48Hours => $registration ? $this->reminderIfEligible($registration, ReminderType::FortyEightHours) : null,
+            EmailType::ReminderEveningBefore => $registration ? $this->reminderIfEligible($registration, ReminderType::EveningBefore) : null,
             default => null,
         };
+    }
+
+    public function reminder(Registration $registration, ReminderType $type): BusinessMessage
+    {
+        $when = match ($type) {
+            ReminderType::SevenDays => 'dans 7 jours',
+            ReminderType::FortyEightHours => 'dans 48 heures',
+            ReminderType::EveningBefore => 'demain',
+        };
+
+        return new BusinessMessage(
+            'Rappel : série '.$when,
+            'Votre série a lieu '.$when.' : '.$this->describe($registration->series).'.',
+            '/mes-inscriptions', 'Voir mes inscriptions',
+        );
+    }
+
+    private function reminderIfEligible(Registration $registration, ReminderType $type): ?BusinessMessage
+    {
+        return app(ReminderEligibility::class)->isEligible($registration) ? $this->reminder($registration, $type) : null;
     }
 
     public function createdByManagement(Registration $registration): BusinessMessage

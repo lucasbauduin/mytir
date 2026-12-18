@@ -3,6 +3,7 @@
 namespace App\Services\Notification;
 
 use App\Enums\EmailType;
+use App\Enums\ReminderType;
 use App\Enums\Role;
 use App\Enums\UserStatus;
 use App\Models\Competition;
@@ -97,6 +98,16 @@ class BusinessNotifier
                 $this->send($manager, EmailType::CompetitorDeactivated, $message, ['subject_user_id' => $competitor->id, 'cancelled_count' => $cancelledCount]);
             }
         });
+    }
+
+    /**
+     * Rappel de série (lot D). Volontairement sans point de sauvegarde : l'appelant (ReminderDispatcher) annule
+     * sa ligne de suivi si la notification échoue, afin que le rappel soit retenté.
+     */
+    public function reminder(Registration $registration, ReminderType $type): void
+    {
+        $registration->loadMissing('user', 'series.competitionDiscipline.competition', 'series.competitionDiscipline.discipline');
+        $this->send($registration->user, $type->emailType(), $this->messages->reminder($registration, $type), ['registration_id' => $registration->id]);
     }
 
     /** @return Collection<int, User> */

@@ -16,14 +16,22 @@ enum EmailType: string
     case SeriesCancelled = 'SERIES_CANCELLED';
     case CompetitionCancelled = 'COMPETITION_CANCELLED';
     case CompetitorDeactivated = 'COMPETITOR_DEACTIVATED';
+    case Reminder7Days = 'REMINDER_7_DAYS';
+    case Reminder48Hours = 'REMINDER_48_HOURS';
+    case ReminderEveningBefore = 'REMINDER_EVENING_BEFORE';
 
-    /** Types métier du lot C : un message construit à partir des références du journal. */
+    /** Types métier (lots C et D) : un message construit à partir des références du journal. */
     public function isBusiness(): bool
     {
         return match ($this) {
             self::Invitation, self::PasswordReset, self::EmailChangeConfirmation, self::EmailChangedNotice, self::NewsAnnouncement => false,
             default => true,
         };
+    }
+
+    public function isReminder(): bool
+    {
+        return in_array($this, [self::Reminder7Days, self::Reminder48Hours, self::ReminderEveningBefore], true);
     }
 
     /** Sujet du modèle prédéfini (non personnalisable). */
@@ -42,6 +50,9 @@ enum EmailType: string
             self::SeriesCancelled => 'Une série a été annulée',
             self::CompetitionCancelled => 'Une compétition a été annulée',
             self::CompetitorDeactivated => 'Un compétiteur a été désactivé',
+            self::Reminder7Days => 'Rappel : votre série a lieu dans 7 jours',
+            self::Reminder48Hours => 'Rappel : votre série a lieu dans 48 heures',
+            self::ReminderEveningBefore => 'Rappel : votre série a lieu demain',
         };
     }
 }

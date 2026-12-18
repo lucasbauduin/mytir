@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Gate;
 
 class RegistrationController extends Controller
 {
-    private const RELATIONS = ['series.competitionDiscipline.competition', 'series.competitionDiscipline.discipline', 'user', 'creator', 'canceller', 'previousRegistration'];
+    private const RELATIONS = ['series.competitionDiscipline.competition', 'series.competitionDiscipline.discipline', 'user', 'creator', 'canceller', 'previousRegistration', 'result'];
 
     /** Registrations de la gestion sportive, filtrables. */
     public function index(ListRegistrationsRequest $request): AnonymousResourceCollection

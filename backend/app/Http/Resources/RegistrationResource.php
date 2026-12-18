@@ -7,7 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Le commentaire d'annulation et son auteur sont réservés à la gestion sportive.
+ * Le commentaire d'annulation et son auteur sont réservés à la gestion sportive. Le résultat n'est
+ * chargé que pour le compétiteur propriétaire ou la gestion (REGLES_METIER §8.2).
  *
  * @mixin Registration
  */
@@ -26,6 +27,7 @@ class RegistrationResource extends JsonResource
             'id' => $this->uuid,
             'status' => $this->status->value,
             'attendance_status' => $this->attendance_status->value,
+            'result' => $this->whenLoaded('result', fn () => $this->result ? ['score' => $this->result->score, 'updated_at' => $this->result->updated_at->toIso8601String()] : null),
             'previous_registration_id' => $this->previousRegistration?->uuid,
             'created_at' => $this->created_at->toIso8601String(),
             'cancelled_at' => $this->cancelled_at?->toIso8601String(),

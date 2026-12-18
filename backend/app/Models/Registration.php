@@ -50,6 +50,12 @@ class Registration extends Model
         return $this->belongsTo(Series::class);
     }
 
+    /** @return HasOne<Result, $this> */
+    public function result(): HasOne
+    {
+        return $this->hasOne(Result::class);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {

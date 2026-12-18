@@ -141,8 +141,13 @@ class CompetitionLifecycle
 
     private function assertFinishable(Competition $competition): void
     {
-        if (! $this->completion->canFinish($competition)) {
-            throw new DomainRuleException('Les conditions de fin de compétition ne sont pas remplies.', 'COMPETITION_FINISH_CONDITIONS_UNMET');
+        $code = $this->completion->unmetCondition($competition);
+        if ($code !== null) {
+            throw new DomainRuleException(match ($code) {
+                'COMPETITION_FINISH_ATTENDANCE_INCOMPLETE' => 'Toutes les inscriptions confirmées doivent avoir une présence PRESENT ou ABSENT.',
+                'COMPETITION_FINISH_RESULT_MISSING' => 'Chaque présent doit avoir un résultat.',
+                default => 'Les conditions de fin de compétition ne sont pas remplies.',
+            }, $code);
         }
     }
 }

@@ -24,6 +24,10 @@ export const registrationSchema = z.object({
   id: z.string(),
   status: z.enum(['CONFIRMED', 'CANCELLED']),
   attendance_status: z.enum(['NOT_RECORDED', 'PRESENT', 'ABSENT']),
+  result: z
+    .object({ score: z.string(), updated_at: z.string() })
+    .nullable()
+    .optional(),
   previous_registration_id: z.string().nullable().optional(),
   created_at: z.string(),
   cancelled_at: z.string().nullable().optional(),

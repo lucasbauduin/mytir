@@ -9,6 +9,13 @@ import { reasonLabels, statusLabels } from '@/features/registrations/schemas'
 import { useMyRegistrations } from '@/features/registrations/use-registrations'
 import { formatDate } from '@/features/seasons/format'
 
+function formatScore(score: string): string {
+  return Number(score).toLocaleString('fr-FR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+}
+
 export function MyRegistrations() {
   const [page, setPage] = useState(1)
   const registrations = useMyRegistrations(page)
@@ -43,6 +50,12 @@ export function MyRegistrations() {
             {item.cancellation_reason
               ? ` · ${reasonLabels[item.cancellation_reason]}`
               : ''}
+            {item.result && (
+              <>
+                {' · '}
+                <strong>Résultat : {formatScore(item.result.score)}</strong>
+              </>
+            )}
             {item.status === 'CONFIRMED' &&
               item.series.competition.status === 'REGISTRATIONS_OPEN' && (
                 <div className="mt-1 flex flex-col gap-2">

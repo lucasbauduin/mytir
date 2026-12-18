@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
+import { ResultScoreField } from '@/features/attendance/result-score-field'
 import { attendanceErrorMessage } from '@/features/attendance/attendance-errors'
 import {
   attendanceLabels,
@@ -24,6 +25,7 @@ export function SeriesParticipants({
   const participants = useParticipants(seriesId, shown)
   const record = useRecordAttendance(seriesId)
   const open = participants.data?.meta.attendance_open ?? false
+  const resultOpen = participants.data?.meta.result_open ?? false
 
   return (
     <div className="flex flex-col gap-2">
@@ -87,6 +89,16 @@ export function SeriesParticipants({
                       </option>
                     ))}
                   </select>
+                  {item.attendance_status === 'PRESENT' && (
+                    <ResultScoreField
+                      key={`${item.registration_id}-${item.result?.score ?? ''}`}
+                      seriesId={seriesId}
+                      registrationId={item.registration_id}
+                      name={`${item.competitor.first_name} ${item.competitor.last_name}`}
+                      score={item.result?.score ?? null}
+                      open={resultOpen}
+                    />
+                  )}
                 </li>
               ))}
             </ul>

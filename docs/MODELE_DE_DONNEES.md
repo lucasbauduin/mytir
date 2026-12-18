@@ -318,7 +318,7 @@ Le résultat est lié à l'inscription, et non directement à la série ou au co
 
 La contrainte `score >= 0` doit être vérifiée par validation et, si la version MariaDB le garantit, par CHECK.
 
-Une correction met à jour le score courant et crée une entrée d'audit avec ancienne et nouvelle valeurs.
+Mise en œuvre (Phase 7, lot B) : `registration_id` est une clé étrangère `RESTRICT` unique, `score >= 0` est vérifié par `CHECK` MariaDB et par validation, la table n'a aucune suppression applicative. Une correction met à jour le score courant et crée une entrée d'audit avec ancienne et nouvelle valeurs.
 
 Un résultat déjà saisi est conservé si l'inscription, la série ou la compétition est ensuite annulée.
 

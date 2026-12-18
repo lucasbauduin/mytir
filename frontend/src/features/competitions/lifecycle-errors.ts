@@ -8,6 +8,10 @@ const messages: Record<string, string> = {
     'Ajoutez au moins une discipline avant de publier la compétition.',
   COMPETITION_DRAFT_HAS_REGISTRATIONS:
     'Retour en brouillon impossible : des inscriptions existent.',
+  COMPETITION_FINISH_ATTENDANCE_INCOMPLETE:
+    'Fin impossible : toutes les inscriptions confirmées doivent avoir une présence « Présent » ou « Absent ».',
+  COMPETITION_FINISH_RESULT_MISSING:
+    'Fin impossible : chaque compétiteur présent doit avoir un résultat.',
   COMPETITION_FINISH_CONDITIONS_UNMET:
     'Les conditions de fin de la compétition ne sont pas remplies.',
   COMPETITION_ARCHIVE_NOT_ALLOWED:

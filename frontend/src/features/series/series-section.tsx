@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button'
 import { apiErrorMessage } from '@/features/account/api-error-message'
 import type { Competition } from '@/features/competitions/schemas'
 import { formatDate } from '@/features/seasons/format'
+import { RegisterControl } from '@/features/registrations/register-control'
+import { useMyRegistrations } from '@/features/registrations/use-registrations'
 import { SeriesActions } from '@/features/series/series-actions'
 import { SeriesForm } from '@/features/series/series-form'
 import { useSeries } from '@/features/series/use-series'
@@ -19,6 +21,13 @@ export function SeriesSection({
   const [editing, setEditing] = useState<string | null>(null)
   const closed =
     competition.status === 'FINISHED' || competition.status === 'CANCELLED'
+  const open = competition.status === 'REGISTRATIONS_OPEN'
+  const mine = useMyRegistrations(1, 100, !manager && open)
+  const registeredSeries = new Set(
+    mine.data?.data
+      .filter((registration) => registration.status === 'CONFIRMED')
+      .map((registration) => registration.series.id),
+  )
 
   if (series.isPending) return <p role="status">Chargement des séries…</p>
   if (series.isError) {
@@ -55,6 +64,13 @@ export function SeriesSection({
                   </Button>
                 )}
               </div>
+              {open && !item.is_cancelled && (
+                <RegisterControl
+                  seriesId={item.id}
+                  manager={manager}
+                  registered={registeredSeries.has(item.id)}
+                />
+              )}
               {manager && (item.can_cancel || item.can_delete) && (
                 <SeriesActions series={item} competitionId={competition.id} />
               )}

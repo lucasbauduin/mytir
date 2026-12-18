@@ -273,6 +273,11 @@ Règles :
 - `attendance_status` est significatif pour les inscriptions confirmées ; ne pas confondre statut d'inscription et présence.
 - Le commentaire d'annulation est visible uniquement à la gestion sportive.
 
+Mise en œuvre (Phase 6, lot A), vérifiée sur MariaDB 12.3.4 :
+- Colonne générée `active_user_id BIGINT UNSIGNED NULL AS (CASE WHEN status = 'CONFIRMED' THEN user_id ELSE NULL END) STORED` (`PERSISTENT` est un alias de `STORED` ; `STORED` est retenu) et index `UNIQUE (series_id, active_user_id)` nommé `registrations_one_confirmed_per_series`. Les valeurs `NULL` multiples étant admises, un compétiteur peut avoir plusieurs lignes annulées pour une même série.
+- `CHECK` sur les valeurs de `status` et de `attendance_status` ; clés étrangères en `RESTRICT` ; index `(series_id, status)` (capacité) et `(user_id, status)` (planning du compétiteur).
+- Aucune seconde contrainte SQL pour le chevauchement : il est contrôlé côté serveur dans la transaction, après verrouillage du compétiteur (§7.6 des règles métier).
+
 #### Unicité des inscriptions actives
 
 MariaDB permet d'utiliser une colonne générée et un index unique pour imposer l'unicité des inscriptions confirmées.
@@ -557,7 +562,7 @@ MariaDB ne fournit pas de contrainte d'exclusion temporelle générale équivale
 
 - Modèle et paramètres de détection des connexions inhabituelles (Phase 8).
 - Exceptions de catégorie propres à une discipline (non prévues en V1).
-- Forme exacte de l'unicité des inscriptions actives et d'une éventuelle seconde contrainte (§3.11), à vérifier sur la version MariaDB retenue.
+- ~~Forme exacte de l'unicité des inscriptions actives (§3.11)~~ : tranché en Phase 6, lot A (colonne générée `STORED` + index unique, vérifié sur MariaDB 12.3.4) ; le chevauchement reste un contrôle applicatif verrouillé.
 - Nécessité de `CHECK` conditionnels (rôle, capacité, score) selon leur support sur la version MariaDB retenue.
 - Stratégie de sauvegarde et restauration avant production.
 

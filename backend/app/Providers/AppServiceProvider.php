@@ -6,15 +6,16 @@ use App\Contracts\CompetitionCancellationHandler;
 use App\Contracts\CompetitionCompletionInspector;
 use App\Contracts\CompetitionHistoryInspector;
 use App\Contracts\CompetitionRegistrationInspector;
+use App\Contracts\RegistrationCreatedHandler;
 use App\Contracts\SeriesCancellationHandler;
 use App\Contracts\SeriesRegistrationInspector;
 use App\Services\Club\ClubSettings;
 use App\Services\Competition\CancelCompetitionSeries;
 use App\Services\Competition\CompetitionSeriesHistoryInspector;
-use App\Services\Competition\NoRegistrationInspector;
 use App\Services\Competition\NoSeriesCancellationHandler;
-use App\Services\Competition\NoSeriesRegistrationInspector;
 use App\Services\Competition\SeriesCompletionInspector;
+use App\Services\Registration\NoRegistrationCreatedHandler;
+use App\Services\Registration\RegistrationInspector;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -29,8 +30,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(ClubSettings::class);
-        $this->app->bind(CompetitionRegistrationInspector::class, NoRegistrationInspector::class);
-        $this->app->bind(SeriesRegistrationInspector::class, NoSeriesRegistrationInspector::class);
+        $this->app->bind(CompetitionRegistrationInspector::class, RegistrationInspector::class);
+        $this->app->bind(RegistrationCreatedHandler::class, NoRegistrationCreatedHandler::class);
+        $this->app->bind(SeriesRegistrationInspector::class, RegistrationInspector::class);
         $this->app->bind(CompetitionCancellationHandler::class, CancelCompetitionSeries::class);
         $this->app->bind(CompetitionCompletionInspector::class, SeriesCompletionInspector::class);
         $this->app->bind(CompetitionHistoryInspector::class, CompetitionSeriesHistoryInspector::class);

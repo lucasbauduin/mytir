@@ -399,6 +399,16 @@ Toute création, annulation ou modification est transactionnelle et protégée c
 
 Le contrôle de capacité et de chevauchement doit être fait au sein de la transaction avec verrous adaptés. Les opérations concurrentes d'un même compétiteur doivent être sérialisées pour éviter deux réservations incompatibles.
 
+### 7.7 Mise en œuvre Phase 6, lot A (inscription) — décisions
+
+- Endpoints : `POST /api/v1/series/{series}/registrations`, `GET /api/v1/me/registrations` (paginée, triée par date puis heure de série), `GET /api/v1/registrations` (gestion sportive, filtres compétition, discipline, série, nom, prénom, statut). Le compétiteur ne s'inscrit que lui-même (403 sinon) ; la gestion sportive désigne le compétiteur par `user_id`.
+- Ordre de contrôle et codes 422 : `REGISTRATION_USER_NOT_COMPETITOR` (le compte désigné n'est pas un compétiteur), `REGISTRATION_COMPETITOR_INACTIVE`, `REGISTRATION_NOT_OPEN` (compétition hors `REGISTRATIONS_OPEN`), `REGISTRATION_SERIES_CANCELLED`, `REGISTRATION_DUPLICATE`, `REGISTRATION_SERIES_FULL`, `REGISTRATION_OVERLAP`. Le doublon est contrôlé avant la capacité.
+- Chevauchement : toutes les inscriptions confirmées du compétiteur (toutes compétitions et disciplines) sont comparées sur la même date ; comparaison stricte (séries consécutives autorisées) ; les séries annulées sont ignorées.
+- Concurrence : transaction ; verrous `FOR UPDATE` dans l'ordre compétition, série, compétiteur, acquis avant toute lecture non verrouillante (sous REPEATABLE READ le snapshot est pris à la première lecture simple). Le verrou de compétition sérialise donc les inscriptions d'une même compétition. La contrainte unique en base est une seconde barrière (`REGISTRATION_DUPLICATE`).
+- Défauts validés : aucune limite du nombre de séries par compétiteur hors chevauchement ; pas de liste d'attente (hors V1) ; une réinscription après annulation crée une nouvelle ligne.
+- Audit : `REGISTRATION_CREATED` (auteur, compétiteur, série, compétition). Les e-mails et notifications (Phase 8) se branchent sur `RegistrationCreatedHandler`, neutre au lot A.
+- Les inscriptions d'une série annulée ne sont pas encore annulées automatiquement (lot B) ; `previous_registration_id` n'est renseigné qu'avec le changement de série (lot C).
+
 ## 8. Présences et résultats
 
 ### 8.1 Présence

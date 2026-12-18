@@ -16,6 +16,8 @@ import { HomePage } from '@/pages/home-page'
 import { InvitationPage } from '@/pages/invitation-page'
 import { LoginHistoryPage } from '@/pages/login-history-page'
 import { LoginPage } from '@/pages/login-page'
+import { MyRegistrationsPage } from '@/pages/my-registrations-page'
+import { RegistrationsPage } from '@/pages/registrations-page'
 import { ProfilePage } from '@/pages/profile-page'
 import { ResetPasswordPage } from '@/pages/reset-password-page'
 import { ShootingRangesPage } from '@/pages/shooting-ranges-page'
@@ -56,6 +58,11 @@ export default function App() {
                 path="/competitions/:id"
                 element={<CompetitionDetailPage />}
               />
+              <Route
+                path="/mes-inscriptions"
+                element={<MyRegistrationsPage />}
+              />
+              <Route path="/inscriptions" element={<RegistrationsPage />} />
               <Route path="/saisons" element={<SeasonsPage />} />
               <Route path="/saisons/:id" element={<SeasonDetailPage />} />
               <Route path="/categories" element={<AgeCategoriesPage />} />

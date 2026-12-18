@@ -122,16 +122,16 @@ Décisions validées : l'annulation des inscriptions futures d'un compétiteur d
 ## Phase 6 — Inscriptions
 
 ### Travaux
-- Inscription par compétiteur.
-- Inscription manuelle par gestion sportive.
+- [x] Inscription par compétiteur (lot A).
+- [x] Inscription manuelle par gestion sportive (lot A).
 - Annulation.
 - Changement de série.
 - Motifs d'annulation.
 - Historique des inscriptions.
-- Vérification des chevauchements individuels.
-- Transactions, verrous et gestion de concurrence.
+- [x] Vérification des chevauchements individuels (lot A).
+- [x] Transactions, verrous et gestion de concurrence (lot A, inscription).
 - E-mails et notifications.
-- Audit.
+- [ ] Audit (`REGISTRATION_CREATED` fait au lot A ; reste annulation et changement).
 
 ### Critères d'acceptation
 - Impossible de dépasser la capacité.

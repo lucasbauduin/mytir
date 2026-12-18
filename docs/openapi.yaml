@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: API MyTir
-  version: 0.2.0
+  version: 0.3.0
   description: |
-    API REST/JSON de MyTir (périmètre : Phase 2, lot A — authentification).
+    API REST/JSON de MyTir (périmètre : Phase 2, lots A et B — authentification, invitations, activation, mot de passe).
     Authentification : Laravel Sanctum en cookies de session (SPA). Avant toute requête
     d'écriture, appeler `GET /auth/csrf-cookie`, puis renvoyer le cookie `XSRF-TOKEN`
     dans l'en-tête `X-XSRF-TOKEN`. Le cookie de session est `HttpOnly`.
@@ -13,6 +13,7 @@ servers:
 tags:
   - name: Santé
   - name: Authentification
+  - name: Comptes
 paths:
   /health:
     get:
@@ -107,6 +108,124 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
+  /auth/activate:
+    post:
+      tags: [Authentification]
+      summary: Active un compte invité et définit son mot de passe
+      description: |
+        Public, limité en débit (429). Le jeton d'invitation est à usage unique et expire
+        (7 jours par défaut). Mot de passe : 12 caractères minimum, sans règle de complexité,
+        avec confirmation. Aucune connexion automatique : l'utilisateur se connecte ensuite.
+        Erreurs 422 explicites : `INVITATION_INVALID`, `INVITATION_EXPIRED` (expiré ou remplacé
+        par une nouvelle invitation), `INVITATION_USED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActivateRequest' }
+      responses:
+        '200':
+          description: Compte activé (`status` = ACTIVE).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserResponse' }
+        '422':
+          description: Jeton refusé (champ `code`) ou mot de passe invalide (format Laravel).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CodedError' }
+        '429':
+          description: Trop de tentatives.
+  /auth/forgot-password:
+    post:
+      tags: [Authentification]
+      summary: Demande un e-mail de réinitialisation du mot de passe
+      description: |
+        Public, limité en débit par adresse IP et par adresse e-mail (429). Réponse 202 identique
+        que le compte existe ou non ; seul un compte `ACTIVE` reçoit un e-mail. Lien à usage unique,
+        expirant (60 minutes) ; une nouvelle demande invalide le lien précédent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ForgotPasswordRequest' }
+      responses:
+        '202':
+          description: Demande prise en compte.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Format d'adresse invalide.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationError' }
+        '429':
+          description: Trop de demandes.
+  /auth/reset-password:
+    post:
+      tags: [Authentification]
+      summary: Définit un nouveau mot de passe à partir du lien reçu par e-mail
+      description: |
+        Public, limité en débit (429). Jeton à usage unique et expirant. Jeton invalide, expiré,
+        utilisé, ou compte non éligible : même réponse 422 `RESET_INVALID`. En cas de succès,
+        toutes les sessions actives de l'utilisateur sont révoquées. Pas de connexion automatique.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResetPasswordRequest' }
+      responses:
+        '200':
+          description: Mot de passe modifié.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Lien invalide (`code` = RESET_INVALID) ou mot de passe invalide.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CodedError' }
+        '429':
+          description: Trop de tentatives.
+  /invitations:
+    post:
+      tags: [Comptes]
+      summary: Invite un compétiteur ou un membre de la gestion sportive
+      description: |
+        Réservé à `SPORTS_MANAGEMENT` (403 sinon). Crée un compte `INVITED` et envoie par e-mail
+        (mis en queue) un lien d'activation à usage unique. `license_number`, `birth_date` (`YYYY-MM-DD`)
+        et `sex` sont obligatoires pour un `COMPETITOR`, facultatifs pour `SPORTS_MANAGEMENT`.
+        Une adresse déjà associée à un compte `INVITED` déclenche une nouvelle invitation : le compte
+        est réutilisé et mis à jour, les jetons précédents sont invalidés. Une adresse d'un compte
+        `ACTIVE` ou `DISABLED` est refusée (422). L'invitation est consignée dans le journal d'audit.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InviteRequest' }
+      responses:
+        '201':
+          description: Invitation créée ; e-mail mis en queue.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserResponse' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides ou adresse e-mail déjà utilisée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationError' }
 components:
   securitySchemes:
     sessionCookie:
@@ -140,6 +259,50 @@ components:
         sex: { type: [string, 'null'], enum: [M, F, null] }
         role: { type: string, enum: [SPORTS_MANAGEMENT, COMPETITOR] }
         status: { type: string, enum: [INVITED, ACTIVE, DISABLED] }
+    ActivateRequest:
+      type: object
+      required: [token, password, password_confirmation]
+      properties:
+        token: { type: string, maxLength: 128 }
+        password: { type: string, minLength: 12, maxLength: 255 }
+        password_confirmation: { type: string }
+    ForgotPasswordRequest:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+    ResetPasswordRequest:
+      type: object
+      required: [email, token, password, password_confirmation]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        token: { type: string, maxLength: 128 }
+        password: { type: string, minLength: 12, maxLength: 255 }
+        password_confirmation: { type: string }
+    InviteRequest:
+      type: object
+      required: [first_name, last_name, email, role]
+      properties:
+        first_name: { type: string, maxLength: 120 }
+        last_name: { type: string, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 254 }
+        role: { type: string, enum: [SPORTS_MANAGEMENT, COMPETITOR] }
+        phone: { type: [string, 'null'], maxLength: 40 }
+        license_number: { type: [string, 'null'], maxLength: 60, description: Obligatoire pour COMPETITOR }
+        birth_date: { type: [string, 'null'], format: date, description: Obligatoire pour COMPETITOR }
+        sex: { type: [string, 'null'], enum: [M, F, null], description: Obligatoire pour COMPETITOR }
+    CodedError:
+      type: object
+      properties:
+        message: { type: string }
+        code:
+          type: string
+          enum: [INVITATION_INVALID, INVITATION_EXPIRED, INVITATION_USED, RESET_INVALID]
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
     UserResponse:
       type: object
       required: [data]

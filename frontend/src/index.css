@@ -39,3 +39,26 @@ body {
     'Segoe UI',
     sans-serif;
 }
+
+/* Cibles tactiles d'au moins 44 px sous le breakpoint md (768 px). */
+@media (max-width: 767px) {
+  button,
+  select,
+  textarea,
+  input:not([type='checkbox'], [type='radio']) {
+    min-height: 2.75rem;
+  }
+}
+
+/* Feuille d'émargement : impression sur A4, sans fond ni navigation. */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+}

@@ -50,7 +50,7 @@ export function RuleList({ season }: { season: Season }) {
                 {range(rule.min_birth_date, rule.max_birth_date)}
               </span>
               {!season.has_started && (
-                <span className="flex gap-2">
+                <span className="flex flex-wrap gap-2">
                   <Button
                     size="sm"
                     variant="outline"

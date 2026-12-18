@@ -158,6 +158,9 @@ Organiser le code autour des domaines fonctionnels (authentification, utilisateu
 - Interface en français en V1.
 - Thème clair.
 - Responsive : desktop prioritaire, tablette adaptée, smartphone fonctionnel.
+- Conventions responsive (Phase 11, lot B ; breakpoints Tailwind par défaut, `md` = 768 px) : navigation principale repliée sous `md` en un panneau (bouton « Menu », `aria-expanded`/`aria-controls`, fermeture par Échap ou après navigation), tous les liens conservés ; rangées d'actions en `flex-wrap` ; grilles de formulaires à une colonne sous `sm` ; tableaux larges dans `TableScroll` (région défilable horizontalement, focusable au clavier, étiquetée) ; cibles tactiles d'au moins 44 px de haut sous `md` (règle globale dans `index.css`, bureau inchangé) ; focus visible via `focus-visible` sur boutons, champs et régions défilables.
+- Vérification : tests Vitest/RTL des comportements réactifs (menu, tableaux) ; pas de test de rendu navigateur automatisé (Playwright non retenu en V1) ; les classes responsive ne sont pas évaluées par jsdom.
+- Impression : la feuille d'émargement utilise `@page` A4 et les variantes Tailwind `print:` (en-têtes de tableau répétés, lignes insécables, boutons masqués).
 - États de chargement, absence de données et erreurs explicites.
 - Formulaires accessibles au clavier et correctement étiquetés.
 - Confirmer les opérations destructrices ou irréversibles.

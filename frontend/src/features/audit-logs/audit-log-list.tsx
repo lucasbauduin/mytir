@@ -1,3 +1,4 @@
+import { TableScroll } from '@/components/ui/table-scroll'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -143,42 +144,44 @@ export function AuditLogList() {
         <p>Aucune entrée dans le journal.</p>
       )}
       {logs.data && logs.data.data.length > 0 && (
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr>
-              <th>Date et heure</th>
-              <th>Acteur</th>
-              <th>Action</th>
-              <th>Cible</th>
-              <th>Description</th>
-              <th>
-                <span className="sr-only">Détail</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {logs.data.data.map((log) => (
-              <tr key={log.id} className="border-t">
-                <td>{formatAuditDate(log.created_at)}</td>
-                <td>{actorLabel(log)}</td>
-                <td>{log.action}</td>
-                <td>
-                  {log.entity_type} {log.entity_id}
-                </td>
-                <td>{log.description}</td>
-                <td>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setSelected(log)}
-                  >
-                    Détail
-                  </Button>
-                </td>
+        <TableScroll label="Journal d'audit">
+          <table className="w-full min-w-max text-left text-sm">
+            <thead>
+              <tr>
+                <th>Date et heure</th>
+                <th>Acteur</th>
+                <th>Action</th>
+                <th>Cible</th>
+                <th>Description</th>
+                <th>
+                  <span className="sr-only">Détail</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {logs.data.data.map((log) => (
+                <tr key={log.id} className="border-t">
+                  <td>{formatAuditDate(log.created_at)}</td>
+                  <td>{actorLabel(log)}</td>
+                  <td>{log.action}</td>
+                  <td>
+                    {log.entity_type} {log.entity_id}
+                  </td>
+                  <td>{log.description}</td>
+                  <td>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setSelected(log)}
+                    >
+                      Détail
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
       {selected && (
         <section
@@ -206,7 +209,7 @@ export function AuditLogList() {
         </section>
       )}
       {logs.data && logs.data.meta.last_page > 1 && (
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="outline"
             size="sm"

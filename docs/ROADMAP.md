@@ -228,8 +228,8 @@ Découpage en 4 lots. **Lot A (infrastructure e-mail et notifications internes) 
 ### Travaux
 - [x] Exports CSV (lot A).
 - [x] Exports XLSX (lot A).
-- Feuilles d'émargement.
-- Vérification responsive.
+- [x] Feuilles d'émargement : vérifiées et mise en page d'impression (lot B).
+- [x] Vérification responsive : menu mobile, tableaux défilables, cibles tactiles (lot B ; rendu navigateur non vérifié automatiquement, aucun navigateur disponible dans la session).
 - Tests de sécurité.
 - Tests de charge ciblés sur inscriptions.
 - Documentation API et exploitation.

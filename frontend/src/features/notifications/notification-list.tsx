@@ -30,7 +30,7 @@ export function NotificationList() {
           >
             <p>{item.title}</p>
             <p className="text-sm font-normal">{item.message}</p>
-            <div className="mt-2 flex items-center gap-3 text-sm">
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
               {item.created_at && (
                 <time dateTime={item.created_at}>
                   {new Date(item.created_at).toLocaleString('fr-FR')}

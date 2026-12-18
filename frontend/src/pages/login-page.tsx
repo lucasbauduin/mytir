@@ -1,4 +1,4 @@
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 
 import { Card, CardContent, CardTitle } from '@/components/ui/card'
 import { LoginForm } from '@/features/auth/login-form'
@@ -26,6 +26,11 @@ export function LoginPage() {
         <CardTitle>Connexion</CardTitle>
         <CardContent>
           <LoginForm onSuccess={() => void navigate(from, { replace: true })} />
+          <p className="mt-4 text-sm">
+            <Link to="/mot-de-passe-oublie" className="underline">
+              Mot de passe oublié ?
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </main>

@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router'
+import { Link, Outlet } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { useCurrentUser, useLogout } from '@/features/auth/use-auth'
@@ -12,6 +12,11 @@ export function AppLayout() {
       <div className="bg-card border-b">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-4 px-4 py-2 text-sm">
           <span>{user ? `${user.first_name} ${user.last_name}` : ''}</span>
+          {user?.role === 'SPORTS_MANAGEMENT' && (
+            <Link to="/invitations" className="underline">
+              Inviter un utilisateur
+            </Link>
+          )}
           <Button
             variant="outline"
             size="sm"

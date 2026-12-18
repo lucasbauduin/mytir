@@ -20,6 +20,16 @@ Tous les membres de la gestion sportive ont les mêmes permissions.
 - Le jeton d'activation est stocké haché, à usage unique et limité dans le temps.
 - Un compte invité ne peut pas se connecter avant activation.
 
+Mise en œuvre (Phase 2, lot B ; décisions validées par le propriétaire) :
+- Durée de validité d'une invitation : 7 jours par défaut, configurable (`INVITATION_TTL_HOURS`) ; la documentation métier ne la fixait pas.
+- Ré-invitation : un compte `INVITED` est réutilisé (données mises à jour) et les jetons précédents non acceptés sont invalidés ; seul le dernier lien fonctionne. Une adresse déjà rattachée à un compte `ACTIVE` ou `DISABLED` est refusée (422).
+- Licence, date de naissance et sexe sont obligatoires pour un compétiteur (validation serveur) ; seule la gestion sportive peut inviter.
+- À l'activation, l'invité choisit son mot de passe (12 caractères minimum) : le compte passe à `ACTIVE`, sans connexion automatique, et `email_verified_at` n'est pas renseigné (la validation d'e-mail relève du lot C).
+- Jeton expiré, déjà utilisé ou invalide : refus explicite (422) sans autre information sur le compte.
+- Réinitialisation du mot de passe : parcours distinct, réservé aux comptes `ACTIVE` ; la réponse est identique que le compte existe ou non. Jeton haché, à usage unique, valable 60 minutes ; un nouveau jeton remplace le précédent. Après réinitialisation, toutes les sessions du compte sont révoquées.
+- E-mails mis en file d'attente ; un échec d'envoi n'annule pas l'opération. Le suivi des envois et la relance manuelle restent en Phase 8. Le jeton n'est jamais journalisé (en développement, le mailer `log` écrit toutefois le lien dans les logs : usage local uniquement).
+- Audit : `USER_INVITED` et `USER_ACTIVATED` (sans mot de passe ni jeton). La réinitialisation n'est pas auditée (non demandée).
+
 ### 1.3 Modification du profil
 
 Chaque utilisateur peut modifier ses propres données personnelles. Le changement d'e-mail n'est effectif qu'après validation de la nouvelle adresse.

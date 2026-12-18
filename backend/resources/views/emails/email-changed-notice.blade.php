@@ -5,5 +5,5 @@ L'adresse e-mail de votre compte MyTir a été remplacée par {{ $newEmail }}. C
 
 Si vous n'êtes pas à l'origine de ce changement, contactez le club.
 
-L'équipe MyTir
+@include('emails.signature')
 </x-mail::message>

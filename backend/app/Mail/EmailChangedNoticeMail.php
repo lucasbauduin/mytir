@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Enums\EmailType;
 use App\Models\User;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
@@ -17,7 +18,7 @@ class EmailChangedNoticeMail extends Mailable
     {
         return new Envelope(
             replyTo: [new Address(config('mail.reply_to.address'), config('mail.reply_to.name'))],
-            subject: 'L\'adresse e-mail de votre compte MyTir a changé',
+            subject: EmailType::EmailChangedNotice->subject(),
         );
     }
 

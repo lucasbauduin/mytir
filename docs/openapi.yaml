@@ -18,6 +18,8 @@ tags:
   - name: Séries
   - name: Inscriptions
   - name: Présences
+  - name: Notifications
+  - name: E-mails
 paths:
   /health:
     get:
@@ -1459,6 +1461,167 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: Mes notifications internes
+      description: |
+        Notifications de l'utilisateur authentifié uniquement, de la plus récente à la plus ancienne. Une notification reste non lue jusqu'à `POST /notifications/{id}/read` : lister ne marque rien comme lu.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: unread, in: query, schema: { type: boolean } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        '200':
+          description: Liste paginée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationCollection' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+  /notifications/unread-count:
+    get:
+      tags: [Notifications]
+      summary: Nombre de notifications non lues
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Compteur.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [count]
+                    properties:
+                      count: { type: integer }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+  /notifications/{notification}/read:
+    post:
+      tags: [Notifications]
+      summary: Marque une notification comme lue
+      description: Idempotent. Une notification d'un autre utilisateur est introuvable (404).
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: notification, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Notification lue.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Notification inconnue ou appartenant à un autre utilisateur.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+  /email-logs:
+    get:
+      tags: [E-mails]
+      summary: Journal des e-mails
+      description: Réservé à `SPORTS_MANAGEMENT`. Destinataire, sujet, date, type, statut, motif d'échec et nombre de tentatives.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [PENDING, SENT, FAILED] } }
+        - { name: type, in: query, schema: { type: string, enum: [INVITATION, PASSWORD_RESET, EMAIL_CHANGE_CONFIRMATION, EMAIL_CHANGED_NOTICE] } }
+        - { name: recipient, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        '200':
+          description: Liste paginée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmailLogCollection' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+  /email-logs/{email_log}:
+    get:
+      tags: [E-mails]
+      summary: Détail d'un e-mail et de ses tentatives
+      description: Réservé à `SPORTS_MANAGEMENT`. Le contenu du message et les jetons ne sont jamais exposés.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: email_log, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: E-mail avec tentatives.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmailLogEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: E-mail inconnu.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+  /email-logs/{email_log}/retry:
+    post:
+      tags: [E-mails]
+      summary: Relance un e-mail en échec
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Uniquement pour un e-mail `FAILED` : une nouvelle tentative est ajoutée sur le même journal (aucun doublon), opération auditée (`EMAIL_RETRIED`). Pour les e-mails à lien à usage unique (invitation, réinitialisation, changement d'adresse), un nouveau jeton est émis et l'ancien invalidé. Codes 422 : `EMAIL_NOT_RETRYABLE` (statut autre que `FAILED`), `EMAIL_RETRY_UNAVAILABLE` (la demande d'origine n'est plus applicable).
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: email_log, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Relance planifiée (statut `PENDING`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmailLogEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: E-mail inconnu.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Relance impossible (`code` stable).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
   /club-settings:
     get:
       tags: [Paramètres du club]
@@ -2502,6 +2665,65 @@ components:
         postal_code: { type: string, maxLength: 20 }
         city: { type: string, maxLength: 120 }
         additional_info: { type: [string, 'null'], maxLength: 5000 }
+    Notification:
+      type: object
+      required: [id, type, title, message, link, read_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string }
+        title: { type: string }
+        message: { type: string }
+        link: { type: [string, 'null'] }
+        read_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
+    NotificationEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/Notification' }
+    NotificationCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Notification' }
+        links: { type: object }
+        meta: { type: object }
+    EmailAttempt:
+      type: object
+      required: [status, failure_reason, attempted_at]
+      properties:
+        status: { type: string, enum: [SENT, FAILED] }
+        failure_reason: { type: [string, 'null'] }
+        attempted_at: { type: string, format: date-time }
+    EmailLog:
+      type: object
+      required: [id, recipient, subject, type, status, error_message, attempt_count, sent_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        recipient: { type: string }
+        subject: { type: string }
+        type: { type: string, enum: [INVITATION, PASSWORD_RESET, EMAIL_CHANGE_CONFIRMATION, EMAIL_CHANGED_NOTICE] }
+        status: { type: string, enum: [PENDING, SENT, FAILED] }
+        error_message: { type: [string, 'null'] }
+        attempt_count: { type: integer }
+        sent_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
+        attempts:
+          type: array
+          description: Présent uniquement dans le détail.
+          items: { $ref: '#/components/schemas/EmailAttempt' }
+    EmailLogEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/EmailLog' }
+    EmailLogCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/EmailLog' }
+        links: { type: object }
+        meta: { type: object }
     ClubSetting:
       type: object
       required: [club_name, address, postal_code, city, contact_email, phone, updated_at]

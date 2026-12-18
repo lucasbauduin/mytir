@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Enums\EmailType;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Mail\Mailable;
@@ -18,7 +19,7 @@ class InvitationMail extends Mailable
     {
         return new Envelope(
             replyTo: [new Address(config('mail.reply_to.address'), config('mail.reply_to.name'))],
-            subject: 'Invitation à rejoindre MyTir',
+            subject: EmailType::Invitation->subject(),
         );
     }
 

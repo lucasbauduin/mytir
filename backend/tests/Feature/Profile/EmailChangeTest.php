@@ -52,7 +52,7 @@ it('keeps the current email until the new address is validated, then switches an
 
     $user->refresh();
     expect($user->email)->toBe('nouveau@example.test')->and($user->email_verified_at)->not->toBeNull();
-    Mail::assertQueued(EmailChangedNoticeMail::class, fn ($mail) => $mail->hasTo('ancien@example.test'));
+    Mail::assertSent(EmailChangedNoticeMail::class, fn ($mail) => $mail->hasTo('ancien@example.test'));
     expect(AuditLog::whereIn('action', ['EMAIL_CHANGE_REQUESTED', 'EMAIL_CHANGED'])->count())->toBe(2);
     expect(json_encode(AuditLog::all()->toArray()))->not->toContain($token);
 

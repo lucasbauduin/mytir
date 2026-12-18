@@ -11,5 +11,5 @@ Ce lien est utilisable une seule fois et expire dans {{ $minutes }} minutes.
 
 Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.
 
-L'équipe MyTir
+@include('emails.signature')
 </x-mail::message>

@@ -11,5 +11,5 @@ Ce lien est utilisable une seule fois et valable jusqu'au {{ $expiresAt->timezon
 
 Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : aucune modification ne sera effectuée.
 
-L'équipe MyTir
+@include('emails.signature')
 </x-mail::message>

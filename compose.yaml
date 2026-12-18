@@ -38,6 +38,44 @@ services:
       - ./backend:/var/www/backend
       - ./docs:/var/www/docs:ro
 
+  queue-worker:
+    build: ./backend
+    restart: unless-stopped
+    command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    environment:
+      DB_HOST: mariadb
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-mytir}
+      DB_USERNAME: ${DB_USERNAME:-mytir}
+      DB_PASSWORD: ${DB_PASSWORD:?Définir DB_PASSWORD dans .env}
+      APP_URL: http://localhost:${BACKEND_PORT:-8000}
+    volumes:
+      - ./backend:/var/www/backend
+
+  scheduler:
+    build: ./backend
+    restart: unless-stopped
+    command: php artisan schedule:work
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    environment:
+      DB_HOST: mariadb
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-mytir}
+      DB_USERNAME: ${DB_USERNAME:-mytir}
+      DB_PASSWORD: ${DB_PASSWORD:?Définir DB_PASSWORD dans .env}
+      APP_URL: http://localhost:${BACKEND_PORT:-8000}
+    volumes:
+      - ./backend:/var/www/backend
+
   frontend:
     build: ./frontend
     restart: unless-stopped

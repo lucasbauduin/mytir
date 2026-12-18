@@ -1,6 +1,7 @@
 import { Link, Outlet } from 'react-router'
 
 import { Button } from '@/components/ui/button'
+import { NotificationBell } from '@/features/notifications/notification-bell'
 import { useCurrentUser, useLogout } from '@/features/auth/use-auth'
 
 export function AppLayout() {
@@ -14,6 +15,7 @@ export function AppLayout() {
           <Link to="/profil" className="underline">
             {user ? `${user.first_name} ${user.last_name}` : 'Mon profil'}
           </Link>
+          <NotificationBell />
           <Link to="/competitions" className="underline">
             Compétitions
           </Link>
@@ -41,6 +43,9 @@ export function AppLayout() {
               </Link>
               <Link to="/parametres-club" className="underline">
                 Paramètres du club
+              </Link>
+              <Link to="/journal-emails" className="underline">
+                Journal des e-mails
               </Link>
               <Link to="/invitations" className="underline">
                 Inviter un utilisateur

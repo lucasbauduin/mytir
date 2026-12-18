@@ -3,18 +3,18 @@
 namespace App\Actions\Profile;
 
 use App\Exceptions\InvalidEmailChangeException;
-use App\Mail\EmailChangedNoticeMail;
 use App\Models\AuditLog;
 use App\Models\EmailChangeRequest;
 use App\Models\User;
+use App\Services\Account\AccountMailDispatcher;
 use App\Services\Account\InvitationToken;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
-use Throwable;
 
 class ConfirmEmailChange
 {
+    public function __construct(private readonly AccountMailDispatcher $mails) {}
+
     /** @throws InvalidEmailChangeException */
     public function __invoke(string $token): User
     {
@@ -59,13 +59,9 @@ class ConfirmEmailChange
         return $user;
     }
 
-    /** Un échec d'envoi n'annule jamais le changement validé. */
+    /** Un échec d'envoi n'annule jamais le changement validé (journalisé et mis en file par le dispatcher). */
     private function notifyOldAddress(User $user, string $oldEmail): void
     {
-        try {
-            Mail::to($oldEmail)->queue(new EmailChangedNoticeMail($user, $user->email));
-        } catch (Throwable $e) {
-            report(new \RuntimeException('Notification de changement d\'e-mail impossible : '.$e::class));
-        }
+        $this->mails->emailChangedNotice($user, $oldEmail, $user->email);
     }
 }

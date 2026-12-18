@@ -1,8 +1,10 @@
 <?php
 
-use App\Jobs\SendPasswordResetEmail;
+use App\Jobs\DeliverEmail;
 use App\Mail\PasswordResetMail;
+use App\Models\EmailLog;
 use App\Models\User;
+use App\Services\Mail\EmailDelivery;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -122,10 +124,10 @@ it('queues an encrypted reset job that is idempotent', function () {
     Queue::fake();
     $user = User::factory()->create();
     requestReset($user->email);
-    Queue::assertPushed(SendPasswordResetEmail::class, fn ($job) => $job instanceof ShouldBeEncrypted);
+    Queue::assertPushed(DeliverEmail::class, fn ($job) => $job instanceof ShouldBeEncrypted);
 
     Mail::fake();
-    (new SendPasswordResetEmail($user->id, 'jeton-inexistant'))->handle();
+    (new DeliverEmail(EmailLog::first()->id, ['user_id' => $user->id, 'token' => 'jeton-inexistant']))->handle(app(EmailDelivery::class));
     Mail::assertNothingSent();
 });
 

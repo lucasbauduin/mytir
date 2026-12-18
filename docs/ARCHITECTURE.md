@@ -245,7 +245,9 @@ Utiliser les Jobs pour :
 - Génération de documents si le traitement devient long.
 - Nettoyage des journaux de connexion de plus de 12 mois.
 
-Le Scheduler Laravel est déclenché par cron chaque minute.
+Le Scheduler Laravel est déclenché par cron chaque minute (en Docker Compose : service `scheduler`, `php artisan schedule:work`). Les jobs sont traités par le service `queue-worker` (`php artisan queue:work --tries=3`). Après un déploiement, redémarrer le worker pour recharger le code.
+
+Job d'e-mail `DeliverEmail` : 3 tentatives, délai de reprise de 60 s puis 300 s, payload chiffré (`ShouldBeEncrypted`), dispatch after-commit. Il est rejouable : un e-mail déjà `SENT` n'est jamais renvoyé.
 
 Les jobs doivent être idempotents lorsque le même événement peut être relancé. Les rappels doivent éviter les envois en double.
 
@@ -259,7 +261,16 @@ Distinguer :
 
 Un échec d'envoi d'e-mail ne doit pas annuler une opération métier déjà validée. La création des notifications et la planification des e-mails doivent être fiables. Utiliser le mécanisme after-commit ou une stratégie transactionnelle équivalente.
 
-Les e-mails utilisent une adresse From et Reply-To génériques MyTir. Les modèles sont prédéfinis en V1.
+Les e-mails utilisent une adresse From et Reply-To génériques MyTir. Les modèles sont prédéfinis en V1 et signés « L'équipe MyTir — {nom du club} » (`ClubSettings`).
+
+### 8.1 Circuit d'envoi tracé (Phase 8, lot A)
+
+- `EmailOutbox::enqueue` crée la ligne `email_logs` (`PENDING`) dans la transaction métier puis met en file `DeliverEmail` après commit. Une erreur de mise en file est tracée (`FAILED`) sans défaire l'opération métier.
+- `EmailDelivery` écrit une ligne `email_attempts` par tentative et met à jour `status`, `attempt_count`, `error_message` et `sent_at` sous verrou. Le motif d'échec est assaini (URLs et chaînes opaques masquées, 500 caractères maximum).
+- Les jetons (invitation, réinitialisation, changement d'e-mail) ne figurent que dans le payload chiffré du job, jamais dans `email_logs`.
+- Relance manuelle (gestion sportive, `FAILED` uniquement) : le jeton est régénéré via l'action métier existante, l'ancien est invalidé, une unique nouvelle tentative est ajoutée au même `email_logs`, l'opération est auditée (`EMAIL_RETRIED`). Codes 422 : `EMAIL_NOT_RETRYABLE`, `EMAIL_RETRY_UNAVAILABLE`.
+- Types : `INVITATION`, `PASSWORD_RESET`, `EMAIL_CHANGE_CONFIRMATION`, `EMAIL_CHANGED_NOTICE`.
+- Notifications internes : table Laravel `notifications` (via `InternalNotifier`), visibles uniquement par leur destinataire, marquées lues uniquement par un appel explicite à la consultation. Pas de préférences ni de purge automatique en V1.
 
 ## 9. Fichiers et exports
 
@@ -332,7 +343,7 @@ CI GitHub Actions sur push et Pull Request :
 
 ## 13. Environnements et déploiement
 
-Docker Compose local avec services séparés backend, frontend et MariaDB. Ajouter les services worker et scheduler selon l'organisation retenue.
+Docker Compose local avec services séparés backend, frontend, MariaDB, `queue-worker` et `scheduler`.
 
 En production, prévoir :
 - Serveur web et PHP.

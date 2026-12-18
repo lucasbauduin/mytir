@@ -21,7 +21,7 @@ class RequestPasswordReset
 
         Password::broker()->sendResetLink(
             ['email' => $user->email],
-            fn (User $target, string $token) => $this->mails->passwordReset($target->id, $token),
+            fn (User $target, string $token) => $this->mails->passwordReset($target, $token),
         );
     }
 }

@@ -11,5 +11,5 @@ Ce lien est personnel, utilisable une seule fois et valable jusqu'au {{ $expires
 
 Si vous n'attendiez pas cette invitation, ignorez simplement ce message.
 
-L'équipe MyTir
+@include('emails.signature')
 </x-mail::message>

@@ -8,6 +8,7 @@ use App\Enums\RegistrationCancellationReason;
 use App\Enums\RegistrationStatus;
 use App\Models\Registration;
 use App\Models\User;
+use App\Services\Notification\BusinessNotifier;
 
 /**
  * Désactivation d'un compétiteur : annule ses inscriptions futures encore confirmées (REGLES_METIER §1.4).
@@ -16,7 +17,7 @@ use App\Models\User;
  */
 class CancelFutureRegistrations implements CompetitorDeactivationHandler
 {
-    public function __construct(private readonly RegistrationCancellation $cancellation) {}
+    public function __construct(private readonly RegistrationCancellation $cancellation, private readonly BusinessNotifier $notifier) {}
 
     public function handle(User $competitor, User $actor): void
     {
@@ -38,5 +39,7 @@ class CancelFutureRegistrations implements CompetitorDeactivationHandler
                 'Annulation d\'une inscription future du fait de la désactivation du compétiteur.',
             );
         }
+
+        $this->notifier->competitorDeactivated($competitor, $actor, $registrations->count());
     }
 }

@@ -532,6 +532,22 @@ Décisions validées (Phase 8, lot A) :
 - Une notification n'est visible que par son destinataire (y compris pour la gestion sportive) ; elle devient lue uniquement à sa consultation explicite.
 - Pas de préférences de notification ni de désinscription en V1 ; pas de purge automatique des notifications. L'alerte de connexion inhabituelle reste hors lot A (règles non définies).
 
+Décisions validées (Phase 8, lot C) — événements métier notifiés (notification interne + un e-mail par destinataire et par événement, comptes actifs uniquement) :
+
+| Événement | Destinataires | Lien |
+|---|---|---|
+| Inscription créée par la gestion sportive pour un compétiteur | Le compétiteur (jamais en cas d'auto-inscription) | Mes inscriptions |
+| Annulation par le compétiteur | Tous les comptes `SPORTS_MANAGEMENT` actifs, auteur exclu | Inscriptions |
+| Annulation d'une inscription par la gestion sportive | Le compétiteur | Mes inscriptions |
+| Changement de série (par le compétiteur ou la gestion sportive) | Le compétiteur (confirmation) | Mes inscriptions |
+| Annulation d'une série | Chaque compétiteur dont l'inscription confirmée est annulée | Compétition |
+| Annulation d'une compétition | Chaque compétiteur concerné, un seul message regroupant ses inscriptions | Compétition |
+| Désactivation d'un compétiteur | Comptes `SPORTS_MANAGEMENT` actifs, auteur exclu : nombre d'inscriptions futures annulées | Compte |
+
+- Aucune notification pour une auto-inscription ni pour l'annulation de ses propres inscriptions par le compétiteur ; aucune pour les résultats ni pour les changements de statut d'une compétition.
+- Les notifications sont créées dans la transaction métier, l'e-mail est envoyé après validation ; tout échec de notification ou d'e-mail est isolé (point de sauvegarde) et n'annule jamais l'opération. Une relance d'e-mail métier reconstruit le message depuis les références du journal et est refusée si le compte est devenu inactif.
+- Reste à trancher : l'annonce de la publication d'une compétition (§5.3), non implémentée.
+
 ## 11. Tableaux de bord
 
 Gestion sportive :

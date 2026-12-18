@@ -123,10 +123,10 @@ class ChangeRegistrationSeries
                 ]);
             }
 
+            $this->changed->handle($new, $old, $actor);
+
             return [$new, $old];
         });
-
-        $this->changed->handle($new, $old, $actor);
 
         return $new;
     }

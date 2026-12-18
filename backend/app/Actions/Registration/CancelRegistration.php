@@ -56,10 +56,10 @@ class CancelRegistration
                 $this->correction->audit($actor, $registration, $competition, 'CANCEL', $justification, ['competitor_id' => $registration->user->uuid, 'series_id' => $registration->series->uuid]);
             }
 
+            $this->cancelled->handle($registration, $actor);
+
             return $registration;
         });
-
-        $this->cancelled->handle($registration, $actor);
 
         return $registration;
     }

@@ -5,6 +5,7 @@ namespace App\Services\Mail;
 use App\Enums\EmailType;
 use App\Enums\NewsStatus;
 use App\Enums\UserStatus;
+use App\Mail\BusinessNotificationMail;
 use App\Mail\EmailChangedNoticeMail;
 use App\Mail\EmailChangeMail;
 use App\Mail\InvitationMail;
@@ -15,6 +16,7 @@ use App\Models\EmailLog;
 use App\Models\News;
 use App\Models\User;
 use App\Models\UserInvitation;
+use App\Services\Notification\BusinessMessages;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Password;
 
@@ -33,6 +35,7 @@ class EmailComposer
             EmailType::EmailChangeConfirmation => $this->emailChange($payload),
             EmailType::EmailChangedNotice => $this->emailChangedNotice($payload),
             EmailType::NewsAnnouncement => $this->newsAnnouncement($payload),
+            default => $this->business($log->type, $payload),
         };
     }
 
@@ -84,6 +87,18 @@ class EmailComposer
         $user = User::find($payload['user_id'] ?? 0);
 
         return $user === null ? null : new EmailChangedNoticeMail($user, (string) $payload['new_email']);
+    }
+
+    /** @param  array<string, mixed>  $payload */
+    private function business(EmailType $type, array $payload): ?Mailable
+    {
+        $user = User::find($payload['user_id'] ?? 0);
+        if ($user === null || ! $user->isActive()) {
+            return null;
+        }
+        $message = app(BusinessMessages::class)->build($type, $user, $payload);
+
+        return $message === null ? null : new BusinessNotificationMail($type, $user, $message, config('account.frontend_url').$message->link);
     }
 
     /** @param  array<string, mixed>  $payload */

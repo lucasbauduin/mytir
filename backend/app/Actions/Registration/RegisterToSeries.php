@@ -97,10 +97,10 @@ class RegisterToSeries
                 $this->correction->audit($actor, $registration, $competition, 'CREATE', $justification, ['competitor_id' => $user->uuid, 'series_id' => $series->uuid]);
             }
 
+            $this->created->handle($registration, $actor);
+
             return $registration;
         });
-
-        $this->created->handle($registration, $actor);
 
         return $registration;
     }

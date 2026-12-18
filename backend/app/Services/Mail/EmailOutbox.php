@@ -19,7 +19,7 @@ class EmailOutbox
 
     /**
      * @param  array<string, mixed>  $payload
-     * @param  array{news_id?: int}  $references  liens métier conservés dans le journal (jamais de secret)
+     * @param  array{news_id?: int, registration_id?: int, competition_id?: int, subject_user_id?: int, cancelled_count?: int}  $references  liens métier conservés dans le journal (jamais de secret)
      */
     public function enqueue(EmailType $type, string $recipient, ?User $user, array $payload, array $references = []): ?EmailLog
     {
@@ -27,6 +27,10 @@ class EmailOutbox
             $log = EmailLog::create([
                 'user_id' => $user?->id,
                 'news_id' => $references['news_id'] ?? null,
+                'registration_id' => $references['registration_id'] ?? null,
+                'competition_id' => $references['competition_id'] ?? null,
+                'subject_user_id' => $references['subject_user_id'] ?? null,
+                'cancelled_count' => $references['cancelled_count'] ?? null,
                 'recipient' => mb_strtolower($recipient),
                 'subject' => $type->subject(),
                 'type' => $type,

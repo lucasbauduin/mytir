@@ -131,7 +131,7 @@ Décisions validées : l'annulation des inscriptions futures d'un compétiteur d
 - [x] Historique des inscriptions (lot B : compétiteur, série, compétiteur vu par la gestion).
 - [x] Vérification des chevauchements individuels (lot A).
 - [x] Transactions, verrous et gestion de concurrence (lot A, inscription).
-- [ ] E-mails et notifications : *reportés en Phase 8* (points d'extension neutres `RegistrationCreatedHandler`, `RegistrationCancelledHandler`, `RegistrationSeriesChangedHandler`).
+- [x] E-mails et notifications : *livrés en Phase 8, lot C* (points d'extension neutres `RegistrationCreatedHandler`, `RegistrationCancelledHandler`, `RegistrationSeriesChangedHandler`).
 - [x] Audit (`REGISTRATION_CREATED`, `REGISTRATION_CANCELLED`, `REGISTRATION_SERIES_CHANGED`, `REGISTRATION_CORRECTION`).
 
 ### Critères d'acceptation
@@ -142,7 +142,7 @@ Décisions validées : l'annulation des inscriptions futures d'un compétiteur d
 - [x] Une erreur ne laisse pas une inscription partiellement modifiée.
 - [x] Les annulations restent historisées.
 
-Phase 6 terminée, à l'exception des e-mails et notifications (Phase 8).
+Phase 6 terminée ; e-mails et notifications livrés en Phase 8 (lot C).
 
 ## Phase 7 — Présences et résultats (réalisée)
 
@@ -166,7 +166,7 @@ Découpage en deux lots. **Lot A (présences et émargement) : réalisé** — l
 
 ## Phase 8 — Communication et actualités
 
-Découpage en 4 lots. **Lot A (infrastructure e-mail et notifications internes) : réalisé** — `email_logs`/`email_attempts`, `DeliverEmail`, relance manuelle, journal des e-mails, notifications internes (cloche et page), services `queue-worker` et `scheduler`, migration des e-mails existants. **Lot B (actualités) : réalisé** — table `news`, cycle de vie (publier, dépublier, archiver, republier, supprimer un brouillon), annonce unique à la première publication (notification interne et e-mail à tous les comptes actifs), pages de gestion et de consultation. Lot C : e-mails et notifications métier. Lot D : rappels.
+Découpage en 4 lots. **Lot A (infrastructure e-mail et notifications internes) : réalisé** — `email_logs`/`email_attempts`, `DeliverEmail`, relance manuelle, journal des e-mails, notifications internes (cloche et page), services `queue-worker` et `scheduler`, migration des e-mails existants. **Lot B (actualités) : réalisé** — table `news`, cycle de vie (publier, dépublier, archiver, republier, supprimer un brouillon), annonce unique à la première publication (notification interne et e-mail à tous les comptes actifs), pages de gestion et de consultation. **Lot C (notifications métier) : réalisé** — 7 événements d'inscription et d'annulation (REGLES_METIER §10), notification interne et un e-mail par destinataire, branchés sur les points d'extension des Phases 5 à 7 ; non traités : annonce d'une compétition (à trancher), résultats, changements de statut de compétition. Lot D : rappels.
 
 ### Travaux
 - Notifications internes.

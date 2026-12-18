@@ -41,6 +41,7 @@ class EmailRetryPreparer
             EmailType::EmailChangeConfirmation => $this->emailChange($log, $user),
             EmailType::EmailChangedNotice => ['user_id' => $user->id, 'new_email' => $user->email],
             EmailType::NewsAnnouncement => $this->newsAnnouncement($log, $user),
+            default => $this->business($log, $user),
         };
     }
 
@@ -109,6 +110,22 @@ class EmailRetryPreparer
         }
 
         return ['news_id' => $news->id, 'user_id' => $user->id];
+    }
+
+    /** @return array<string, mixed> */
+    private function business(EmailLog $log, User $user): array
+    {
+        if (! $user->isActive() || $user->email !== $log->recipient) {
+            throw $this->unavailable();
+        }
+
+        return [
+            'user_id' => $user->id,
+            'registration_id' => $log->registration_id,
+            'competition_id' => $log->competition_id,
+            'subject_user_id' => $log->subject_user_id,
+            'cancelled_count' => $log->cancelled_count,
+        ];
     }
 
     private function unavailable(): DomainRuleException

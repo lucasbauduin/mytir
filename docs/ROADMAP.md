@@ -190,7 +190,7 @@ Découpage en 4 lots. **Lot A (infrastructure e-mail et notifications internes) 
 ### Découpage
 - [x] Lot A : journal d'audit complet (append-only applicatif, acteur système, masquage des secrets, `GET /api/v1/audit-logs` réservé à la gestion sportive avec filtres et pagination, page `/journal-audit`, audit de la fin de réinitialisation de mot de passe).
 - [x] Lot B : vue personnelle « Mon historique » (colonne `subject_user_id` et backfill, `GET /api/v1/me/history`, page `/mon-historique`).
-- [ ] Lot C : export PDF et vérification finale des accès.
+- [x] Lot C : export PDF (`GET /api/v1/me/history/export`) et vérification finale des accès (tests de bout en bout, revue de non-fuite). Phase 9 terminée.
 
 ### Travaux
 - Journal d'audit append-only.

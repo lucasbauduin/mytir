@@ -40,6 +40,16 @@ function readCookie(name: string): string | null {
   return match ? decodeURIComponent(match.slice(name.length + 1)) : null
 }
 
+function toApiError(status: number, payload: unknown): ApiError {
+  const parsed = errorBodySchema.safeParse(payload)
+  const details = parsed.success ? parsed.data : {}
+  return new ApiError(status, details.message ?? `Erreur API (${status})`, {
+    fieldErrors: details.errors,
+    retryAfter: details.retry_after ?? null,
+    code: details.code ?? null,
+  })
+}
+
 async function request(
   method: string,
   path: string,
@@ -61,19 +71,7 @@ async function request(
   })
   const payload: unknown = await response.json().catch(() => null)
 
-  if (!response.ok) {
-    const parsed = errorBodySchema.safeParse(payload)
-    const details = parsed.success ? parsed.data : {}
-    throw new ApiError(
-      response.status,
-      details.message ?? `Erreur API (${response.status})`,
-      {
-        fieldErrors: details.errors,
-        retryAfter: details.retry_after ?? null,
-        code: details.code ?? null,
-      },
-    )
-  }
+  if (!response.ok) throw toApiError(response.status, payload)
 
   return payload
 }
@@ -132,4 +130,17 @@ export async function apiDelete<T>(
 /** Requête DELETE sans corps de réponse (204). */
 export async function apiDeleteEmpty(path: string): Promise<void> {
   await request('DELETE', path)
+}
+
+/** Téléchargement d'un fichier binaire (PDF) ; les erreurs JSON sont converties en ApiError. */
+export async function apiGetBlob(path: string): Promise<Blob> {
+  const response = await fetch(`${baseUrl}${path}`, {
+    method: 'GET',
+    headers: { Accept: 'application/pdf, application/json' },
+    credentials: 'same-origin',
+  })
+  if (!response.ok) {
+    throw toApiError(response.status, await response.json().catch(() => null))
+  }
+  return response.blob()
 }

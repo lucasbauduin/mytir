@@ -19,6 +19,9 @@ export function AppLayout() {
               <Link to="/comptes" className="underline">
                 Comptes
               </Link>
+              <Link to="/saisons" className="underline">
+                Saisons
+              </Link>
               <Link to="/invitations" className="underline">
                 Inviter un utilisateur
               </Link>

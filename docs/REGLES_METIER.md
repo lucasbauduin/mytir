@@ -138,6 +138,19 @@ Décision validée : la détection de connexion inhabituelle et l'alerte e-mail 
 
 Les règles FFTir ne doivent pas être codées en dur.
 
+### 3.1 Mise en œuvre (Phase 3, lot A) — décisions validées
+
+- Gestion (CRUD, règles, audit) réservée à `SPORTS_MANAGEMENT`.
+- Deux saisons ne peuvent pas se chevaucher (bornes inclusives) ; noms de saison et de catégorie uniques.
+- Les règles de catégorie d'une saison déjà commencée (début ≤ aujourd'hui, Europe/Paris) ou passée ne peuvent plus être créées, modifiées ni supprimées (`SEASON_RULES_LOCKED`) : pas de réécriture rétroactive. Les dates d'une saison commencée sont figées (`SEASON_DATES_LOCKED`) ; nom et `is_active` restent modifiables.
+- Pour une saison et un sexe, les plages de naissance ne peuvent pas se chevaucher (NULL = borne ouverte) ; les trous sont autorisés et donnent « non calculée » (`no_matching_rule`). Le code est unique par saison et par sexe.
+- Date de naissance ou sexe manquant : pas de catégorie, affichage « non calculée » (`missing_data`) ; aucune saison courante : `no_season`.
+- Le profil utilise la saison contenant la date du jour ; `?season=` permet de consulter une autre saison (y compris passée ou inactive).
+- Une saison inactive reste consultable mais n'accepte plus de nouvelles compétitions (`SEASON_INACTIVE`).
+- Une période (compétition) à cheval sur deux saisons est refusée (`PERIOD_SPANS_SEASONS`) ; hors saison : `PERIOD_NOT_IN_SEASON`.
+- Pas de suppression physique des saisons ni des catégories ; pas d'exception de catégorie par discipline en V1.
+- Audit : `SEASON_CREATED/UPDATED`, `AGE_CATEGORY_CREATED/UPDATED`, `SEASON_CATEGORY_RULE_CREATED/UPDATED/DELETED`.
+
 Décision validée (V1) : la catégorie est calculée et paramétrée côté gestion sportive, et affichée dans le profil du compétiteur. Il n'y a pas de filtre ni d'export par catégorie en V1.
 
 ## 4. Référentiels

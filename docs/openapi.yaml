@@ -430,6 +430,437 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ValidationError' }
+  /seasons:
+    get:
+      tags: [Saisons et catégories]
+      summary: Liste des saisons
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Toutes les saisons (passées, futures, inactives), de la plus récente à la plus ancienne.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: Page de saisons.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeasonPage' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+    post:
+      tags: [Saisons et catégories]
+      summary: Crée une saison
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Bornes inclusives, `start_date <= end_date`. Une saison qui chevauche une autre est refusée (422). Audité (`SEASON_CREATED`).
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SeasonRequest' }
+      responses:
+        '201':
+          description: Saison créée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeasonEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides ou règle métier violée (`code` éventuel).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /seasons/resolve:
+    get:
+      tags: [Saisons et catégories]
+      summary: Calcule la saison d'une période
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Retourne la saison qui contient intégralement la période. 422 avec `code` : `PERIOD_SPANS_SEASONS` (à cheval sur deux saisons), `PERIOD_NOT_IN_SEASON` (hors saison), `PERIOD_INVALID` (fin avant début). Une saison inactive est retournée (`is_active=false`) ; elle n'accepte pas de nouvelle compétition.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: start_date, in: query, required: true, schema: { type: string, format: date } }
+        - { name: end_date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Saison de la période.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeasonEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides ou règle métier violée (`code` éventuel).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /seasons/{season}:
+    get:
+      tags: [Saisons et catégories]
+      summary: Consulte une saison
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: season, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Saison.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeasonEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+    patch:
+      tags: [Saisons et catégories]
+      summary: Modifie une saison
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. `name` et `is_active` sont modifiables à tout moment (une saison inactive reste consultable mais n'accepte plus de nouvelle compétition). Les dates ne sont modifiables que tant que la saison n'a pas commencé (422 `SEASON_DATES_LOCKED` sinon) ; le chevauchement est refusé. Audité (`SEASON_UPDATED`).
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: season, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SeasonRequest' }
+      responses:
+        '200':
+          description: Saison modifiée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeasonEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides ou règle métier violée (`code` éventuel).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /seasons/{season}/category-rules:
+    get:
+      tags: [Saisons et catégories]
+      summary: Règles de catégorie d'une saison
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Les règles de toute saison, y compris passée, restent consultables.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: season, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Règles.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CategoryRuleList' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+    post:
+      tags: [Saisons et catégories]
+      summary: Crée une règle de catégorie
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Refusé (422 `SEASON_RULES_LOCKED`) si la saison a commencé ou est passée. Bornes de naissance inclusives, `null` = borne ouverte. Deux plages d'une même saison et d'un même sexe ne peuvent pas se chevaucher ; le code est unique par saison et sexe. Audité (`SEASON_CATEGORY_RULE_CREATED`).
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: season, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryRuleRequest' }
+      responses:
+        '201':
+          description: Règle créée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CategoryRuleEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides ou règle métier violée (`code` éventuel).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /seasons/{season}/category-rules/{rule}:
+    patch:
+      tags: [Saisons et catégories]
+      summary: Modifie une règle de catégorie
+      description: |
+        Mêmes contraintes que la création, y compris le verrouillage des saisons commencées. Audité (`SEASON_CATEGORY_RULE_UPDATED`).
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: season, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: rule, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryRuleRequest' }
+      responses:
+        '200':
+          description: Règle modifiée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CategoryRuleEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides ou règle métier violée (`code` éventuel).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+    delete:
+      tags: [Saisons et catégories]
+      summary: Supprime une règle de catégorie
+      description: |
+        Uniquement sur une saison non commencée (422 `SEASON_RULES_LOCKED` sinon). Audité (`SEASON_CATEGORY_RULE_DELETED`).
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: season, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: rule, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204':
+          description: Règle supprimée.
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides ou règle métier violée (`code` éventuel).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /age-categories:
+    get:
+      tags: [Saisons et catégories]
+      summary: Liste des catégories génériques
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Catégories.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AgeCategoryList' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+    post:
+      tags: [Saisons et catégories]
+      summary: Crée une catégorie générique
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Nom unique. Audité (`AGE_CATEGORY_CREATED`).
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AgeCategoryRequest' }
+      responses:
+        '201':
+          description: Catégorie créée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AgeCategoryEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides ou règle métier violée (`code` éventuel).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /age-categories/{age_category}:
+    patch:
+      tags: [Saisons et catégories]
+      summary: Renomme une catégorie générique
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Les catégories ne sont pas supprimées. Audité (`AGE_CATEGORY_UPDATED`).
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: age_category, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AgeCategoryRequest' }
+      responses:
+        '200':
+          description: Catégorie modifiée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AgeCategoryEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides ou règle métier violée (`code` éventuel).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /users/{user}/category:
+    get:
+      tags: [Saisons et catégories]
+      summary: Catégorie d'un compte
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Calcul à partir de la date de naissance, du sexe et de la saison (par défaut celle contenant aujourd'hui, sinon `season`). Date de naissance ou sexe manquant, aucune saison ou aucune règle correspondante : `status=not_computed` (affiché « non calculée »).
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: season, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Résultat du calcul.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CategoryResultEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides ou règle métier violée (`code` éventuel).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
   /me/sessions:
     get:
       tags: [Profil]
@@ -677,6 +1108,104 @@ components:
         role: { type: string, enum: [SPORTS_MANAGEMENT, COMPETITOR] }
         status: { type: string, enum: [INVITED, ACTIVE, DISABLED] }
         pending_email: { type: [string, 'null'], description: "Adresse en attente de validation (uniquement sur `/me`)." }
+        category: { $ref: '#/components/schemas/CategoryResult', description: "Catégorie FFTir de la saison courante (uniquement sur `/me` et `/users/{user}`)." }
+    ValidationOrCodedError:
+      type: object
+      properties:
+        message: { type: string }
+        code: { type: string, description: "Code métier stable (ex. `SEASON_RULES_LOCKED`, `SEASON_DATES_LOCKED`, `PERIOD_SPANS_SEASONS`, `PERIOD_NOT_IN_SEASON`, `PERIOD_INVALID`)." }
+        errors: { type: object, additionalProperties: { type: array, items: { type: string } } }
+    Season:
+      type: object
+      required: [id, name, start_date, end_date, is_active, has_started]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, maxLength: 80 }
+        start_date: { type: string, format: date, description: Inclusive }
+        end_date: { type: string, format: date, description: Inclusive }
+        is_active: { type: boolean }
+        has_started: { type: boolean, description: "Début <= aujourd'hui (Europe/Paris) ; dates et règles figées." }
+    SeasonEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/Season' }
+    SeasonPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Season' } }
+        links: { type: object }
+        meta: { type: object }
+    SeasonRequest:
+      type: object
+      required: [name, start_date, end_date]
+      properties:
+        name: { type: string, maxLength: 80 }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        is_active: { type: boolean }
+    AgeCategory:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, maxLength: 100 }
+    AgeCategoryEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/AgeCategory' }
+    AgeCategoryList:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/AgeCategory' } }
+    AgeCategoryRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 100 }
+    CategoryRule:
+      type: object
+      required: [id, code, sex, min_birth_date, max_birth_date, age_category]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, maxLength: 20, description: Code FFTir saisonnier }
+        sex: { type: string, enum: [M, F] }
+        min_birth_date: { type: [string, 'null'], format: date, description: "Borne incluse, null = ouverte" }
+        max_birth_date: { type: [string, 'null'], format: date, description: "Borne incluse, null = ouverte" }
+        age_category: { $ref: '#/components/schemas/AgeCategory' }
+    CategoryRuleEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/CategoryRule' }
+    CategoryRuleList:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/CategoryRule' } }
+    CategoryRuleRequest:
+      type: object
+      required: [age_category_id, code, sex]
+      properties:
+        age_category_id: { type: string, format: uuid }
+        code: { type: string, maxLength: 20 }
+        sex: { type: string, enum: [M, F] }
+        min_birth_date: { type: [string, 'null'], format: date }
+        max_birth_date: { type: [string, 'null'], format: date }
+    CategoryResult:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [computed, not_computed] }
+        reason: { type: [string, 'null'], enum: [missing_data, no_season, no_matching_rule, null] }
+        code: { type: [string, 'null'] }
+        name: { type: [string, 'null'] }
+        season:
+          type: [object, 'null']
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+    CategoryResultEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/CategoryResult' }
     ActivateRequest:
       type: object
       required: [token, password, password_confirmation]

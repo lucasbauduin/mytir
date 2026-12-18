@@ -100,7 +100,7 @@ Une nouvelle demande invalide les précédentes non confirmées ; l'adresse du c
 
 Contraintes :
 - `start_date <= end_date`.
-- Les saisons ne doivent pas se chevaucher si elles représentent une chronologie annuelle unique.
+- Les saisons ne se chevauchent pas (contrôle applicatif sous verrou) ; `name` UNIQUE ; CHECK `start_date <= end_date` en base.
 - Une compétition doit être entièrement comprise dans une saison.
 - Les règles historiques d'une saison ne doivent pas être réécrites rétroactivement sans décision explicite.
 
@@ -113,7 +113,7 @@ Contraintes :
 | name | VARCHAR(100) | Nom générique |
 | created_at / updated_at | TIMESTAMP | |
 
-Cette table contient les catégories génériques indépendantes d'une saison.
+Cette table contient les catégories génériques indépendantes d'une saison. `name` est UNIQUE.
 
 ### 3.5 `season_age_categories`
 
@@ -132,7 +132,8 @@ Contraintes :
 - Une ligne représente une règle de catégorie pour une saison et un sexe.
 - Les bornes sont inclusives.
 - `min_birth_date` et `max_birth_date` peuvent être NULL pour représenter une borne ouverte.
-- Vérifier l'absence de chevauchement incohérent entre plages pour une saison et un sexe.
+- Absence de chevauchement entre plages pour une saison et un sexe (contrôle applicatif sous verrou de la saison) ; les trous sont autorisés.
+- UNIQUE (`sport_season_id`, `sex`, `code`) ; CHECK `min_birth_date <= max_birth_date` ; index de recherche saison/sexe ; clés étrangères RESTRICT.
 - Ajouter un index sur `(sport_season_id, sex, min_birth_date, max_birth_date)`.
 
 La gestion des exceptions spécifiques à une discipline n'est pas définie pour la V1 ; ne pas inventer de table d'exception sans besoin confirmé.

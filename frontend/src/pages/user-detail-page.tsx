@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { Card, CardContent, CardTitle } from '@/components/ui/card'
 import { apiErrorMessage } from '@/features/account/api-error-message'
 import { useCurrentUser } from '@/features/auth/use-auth'
+import { CategoryDisplay } from '@/features/seasons/category-display'
 import { UserEditForm } from '@/features/users/user-edit-form'
 import { UserStatusActions } from '@/features/users/user-status-actions'
 import { useManagedUser } from '@/features/users/use-users'
@@ -26,6 +27,7 @@ function UserDetail({ id }: { id: string }) {
           {account.data.first_name} {account.data.last_name}
         </CardTitle>
         <CardContent>
+          <CategoryDisplay category={account.data.category} />
           <UserStatusActions user={account.data} />
         </CardContent>
       </Card>

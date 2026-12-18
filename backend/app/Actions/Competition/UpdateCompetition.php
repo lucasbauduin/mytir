@@ -2,9 +2,11 @@
 
 namespace App\Actions\Competition;
 
+use App\Exceptions\DomainRuleException;
 use App\Models\Competition;
 use App\Models\CompetitionDiscipline;
 use App\Models\Discipline;
+use App\Models\Series;
 use App\Models\ShootingRange;
 use App\Models\SportSeason;
 use App\Models\User;
@@ -56,6 +58,14 @@ class UpdateCompetition
             $disciplinesChanged && $this->rules->assertDisciplinesEditable($competition);
 
             if ($datesChanged) {
+                $outside = Series::query()->where('is_cancelled', false)
+                    ->whereHas('competitionDiscipline', fn ($q) => $q->where('competition_id', $competition->id))
+                    ->where(fn ($q) => $q->whereDate('date', '<', $competition->start_date->toDateString())->orWhereDate('date', '>', $competition->end_date->toDateString()))
+                    ->exists();
+                if ($outside) {
+                    throw new DomainRuleException('Les nouvelles dates excluent des séries existantes : modifiez ou annulez-les d\'abord.', 'COMPETITION_DATES_EXCLUDE_SERIES');
+                }
+
                 $season = $this->seasons->forPeriod($competition->start_date, $competition->end_date);
                 $season = SportSeason::query()->whereKey($season->id)->lockForUpdate()->firstOrFail();
                 if ($season->id !== $competition->sport_season_id) {
@@ -100,6 +110,13 @@ class UpdateCompetition
         $locked->whereIn('id', $added)->each->assertActive();
 
         if ($removed !== []) {
+            // Toute série (annulée ou non) bloque aussi la clé étrangère : l'historique est conservé.
+            $hasSeries = Series::query()->whereHas('competitionDiscipline', fn ($q) => $q
+                ->where('competition_id', $competition->id)->whereIn('discipline_id', $removed))->exists();
+            if ($hasSeries) {
+                throw new DomainRuleException('Cette discipline ne peut pas être retirée : des séries y sont rattachées.', 'COMPETITION_DISCIPLINE_HAS_SERIES');
+            }
+
             CompetitionDiscipline::query()->where('competition_id', $competition->id)->whereIn('discipline_id', $removed)->delete();
         }
 

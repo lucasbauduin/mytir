@@ -300,6 +300,28 @@ L'annulation :
 - Peut proposer des liens vers d'autres séries disponibles de la même discipline.
 - Ne réinscrit jamais automatiquement les compétiteurs.
 
+### 6.2 Mise en œuvre Phase 5, lot A (socle des séries)
+
+Décisions validées :
+- Création, consultation et modification réservées à la gestion sportive pour l'écriture ; lecture selon la visibilité de la compétition (404 pour un compétiteur sur brouillon ou archivée, y compris en accès direct).
+- Écriture autorisée en `DRAFT`, `PUBLISHED`, `REGISTRATIONS_OPEN` et `REGISTRATIONS_CLOSED` ; refusée en `FINISHED` et `CANCELLED` (`SERIES_COMPETITION_CLOSED`).
+- La discipline d'une série doit déjà être associée à la compétition (`SERIES_DISCIPLINE_NOT_IN_COMPETITION`). Désactiver une discipline n'affecte pas ses séries existantes. La discipline d'une série n'est pas modifiable.
+- Retrait d'une discipline de compétition refusé si elle a des séries (`COMPETITION_DISCIPLINE_HAS_SERIES`).
+- Pas de capacité maximale ni de durée minimale ; capacité >= 1. Séries consécutives (fin = début) autorisées ; séries annulées ignorées pour le chevauchement.
+- Séries annulées visibles mais non modifiables (`SERIES_CANCELLED_NOT_EDITABLE`). Tri par date puis heure de début.
+- Contrôles transactionnels : verrou `FOR UPDATE` de la compétition (puis de la série en modification), qui sérialise toutes les écritures de séries d'une compétition.
+- Codes 422 : `SERIES_COMPETITION_CLOSED`, `SERIES_DISCIPLINE_NOT_IN_COMPETITION`, `SERIES_DATE_OUTSIDE_COMPETITION`, `SERIES_TIME_RANGE_INVALID`, `SERIES_OVERLAP`, `SERIES_CANCELLED_NOT_EDITABLE`, `SERIES_SCHEDULE_LOCKED`, `SERIES_CAPACITY_BELOW_REGISTRATIONS`, `COMPETITION_DISCIPLINE_HAS_SERIES`.
+- Audit : `SERIES_CREATED`, `SERIES_UPDATED` (anciennes et nouvelles valeurs ; rien si aucun changement).
+- Point d'extension `SeriesRegistrationInspector` (inscriptions confirmées / historiques), neutre jusqu'à la Phase 6.
+
+Compléments retenus pour préserver l'intégrité, **à confirmer par le propriétaire** :
+1. Le retrait d'une discipline est refusé dès qu'une série existe, y compris annulée (la clé étrangère et la conservation de l'historique l'imposent ; la règle initiale ne visait que les séries non annulées).
+2. Un changement de dates de compétition est refusé si une série non annulée sortirait de la période (`COMPETITION_DATES_EXCLUDE_SERIES`).
+3. Un brouillon ayant des séries n'est pas supprimable en lot A (la suppression de séries relève du lot B).
+4. La liste des séries d'une compétition n'est pas paginée.
+
+Hors lot A : annulation et suppression de séries (lot B), inscriptions.
+
 ## 7. Inscriptions
 
 ### 7.1 Conditions

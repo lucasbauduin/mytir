@@ -15,6 +15,7 @@ tags:
   - name: Authentification
   - name: Comptes
   - name: Profil
+  - name: Séries
 paths:
   /health:
     get:
@@ -1602,7 +1603,7 @@ paths:
       tags: [Compétitions]
       summary: Modifie une compétition
       description: |
-        Réservé à `SPORTS_MANAGEMENT`. Tout est modifiable en `DRAFT` ; ensuite nom, description et stand ; dates et disciplines seulement en `DRAFT` ou `PUBLISHED` sans inscription ; plus rien en `FINISHED`/`CANCELLED` (`COMPETITION_NOT_EDITABLE`, `COMPETITION_DATES_LOCKED`, `COMPETITION_DISCIPLINES_LOCKED`). `discipline_ids` remplace la liste complète. La saison est recalculée si les dates changent (refus `SEASON_INACTIVE` si la nouvelle saison est inactive). Les nouveaux stand/disciplines doivent être actifs. Le statut n'est pas modifiable ici. Aucune entrée d'audit si rien ne change ; sinon `COMPETITION_UPDATED` (anciennes/nouvelles valeurs).
+        Réservé à `SPORTS_MANAGEMENT`. Tout est modifiable en `DRAFT` ; ensuite nom, description et stand ; dates et disciplines seulement en `DRAFT` ou `PUBLISHED` sans inscription ; plus rien en `FINISHED`/`CANCELLED` (`COMPETITION_NOT_EDITABLE`, `COMPETITION_DATES_LOCKED`, `COMPETITION_DISCIPLINES_LOCKED`). Retrait d'une discipline refusé si elle a des séries (`COMPETITION_DISCIPLINE_HAS_SERIES`) ; changement de dates refusé si une série non annulée sort de la période (`COMPETITION_DATES_EXCLUDE_SERIES`). `discipline_ids` remplace la liste complète. La saison est recalculée si les dates changent (refus `SEASON_INACTIVE` si la nouvelle saison est inactive). Les nouveaux stand/disciplines doivent être actifs. Le statut n'est pas modifiable ici. Aucune entrée d'audit si rien ne change ; sinon `COMPETITION_UPDATED` (anciennes/nouvelles valeurs).
       parameters:
         - { name: competition, in: path, required: true, schema: { type: string, format: uuid } }
       security: [{ sessionCookie: [] }]
@@ -1641,7 +1642,7 @@ paths:
       tags: [Compétitions]
       summary: Supprime un brouillon
       description: |
-        Réservé à `SPORTS_MANAGEMENT`. Uniquement un brouillon sans inscription ni donnée historique (`COMPETITION_DELETE_NOT_ALLOWED`). Audit `COMPETITION_DELETED`.
+        Réservé à `SPORTS_MANAGEMENT`. Uniquement un brouillon sans inscription, série ni donnée historique (`COMPETITION_DELETE_NOT_ALLOWED`). Audit `COMPETITION_DELETED`.
       parameters:
         - { name: competition, in: path, required: true, schema: { type: string, format: uuid } }
       security: [{ sessionCookie: [] }]
@@ -1665,6 +1666,134 @@ paths:
               schema: { $ref: '#/components/schemas/Message' }
         '422':
           description: Règle métier violée (champ `code`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /competitions/{competition}/series:
+    get:
+      tags: [Séries]
+      summary: Séries d'une compétition
+      description: |
+        `SPORTS_MANAGEMENT` : toutes les compétitions. `COMPETITOR` : seulement si la compétition est visible (non `DRAFT`, non archivée) ; sinon 404. Tri par date puis heure de début. Liste complète non paginée. Les séries annulées restent listées (`is_cancelled`). Les champs `created_by`, `created_at`, `updated_at`, `can_edit`, `can_edit_schedule` ne sont exposés qu'à la gestion.
+      parameters:
+        - { name: competition, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Séries.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeriesList' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Compétition introuvable ou non visible pour le compétiteur.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+    post:
+      tags: [Séries]
+      summary: Crée une série
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Autorisé en `DRAFT`, `PUBLISHED`, `REGISTRATIONS_OPEN` et `REGISTRATIONS_CLOSED`. La discipline doit déjà être associée à la compétition (une discipline devenue inactive reste utilisable). Compétition verrouillée (FOR UPDATE) pendant le contrôle. Codes 422 : `SERIES_COMPETITION_CLOSED` (compétition `FINISHED`/`CANCELLED`), `SERIES_DISCIPLINE_NOT_IN_COMPETITION`, `SERIES_DATE_OUTSIDE_COMPETITION`, `SERIES_TIME_RANGE_INVALID`, `SERIES_OVERLAP` (même discipline, séries consécutives admises, séries annulées ignorées). Fin postérieure au début et capacité >= 1 : erreurs de validation. Audit `SERIES_CREATED`.
+      parameters:
+        - { name: competition, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SeriesCreateRequest' }
+      responses:
+        '201':
+          description: Série créée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeriesEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Compétition introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides ou règle métier violée (champ `code`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /series/{series}:
+    get:
+      tags: [Séries]
+      summary: Détail d'une série
+      description: |
+        `SPORTS_MANAGEMENT` : toutes. `COMPETITOR` : seulement si la compétition de la série est visible ; sinon 404.
+      parameters:
+        - { name: series, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Série.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeriesEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Série introuvable ou non visible pour le compétiteur.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+    patch:
+      tags: [Séries]
+      summary: Modifie une série
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Date, heures et capacité modifiables ; la discipline ne l'est pas. Aucune entrée d'audit si rien ne change ; sinon `SERIES_UPDATED` (anciennes/nouvelles valeurs). Codes 422 : `SERIES_COMPETITION_CLOSED`, `SERIES_CANCELLED_NOT_EDITABLE` (série annulée), `SERIES_SCHEDULE_LOCKED` (date/horaires avec inscriptions confirmées), `SERIES_CAPACITY_BELOW_REGISTRATIONS`, `SERIES_DATE_OUTSIDE_COMPETITION`, `SERIES_TIME_RANGE_INVALID`, `SERIES_OVERLAP`. La capacité peut toujours être augmentée.
+      parameters:
+        - { name: series, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SeriesUpdateRequest' }
+      responses:
+        '200':
+          description: Série mise à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeriesEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Série introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides ou règle métier violée (champ `code`).
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
@@ -2181,6 +2310,52 @@ components:
         data: { type: array, items: { $ref: '#/components/schemas/Competition' } }
         links: { type: object }
         meta: { type: object }
+    Series:
+      type: object
+      required: [id, competition_id, discipline, date, start_time, end_time, capacity, is_cancelled]
+      properties:
+        id: { type: string, format: uuid }
+        competition_id: { type: string, format: uuid }
+        discipline:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        date: { type: string, format: date }
+        start_time: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', example: '09:00' }
+        end_time: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', example: '10:00' }
+        capacity: { type: integer, minimum: 1 }
+        is_cancelled: { type: boolean }
+        created_by: { type: string, format: uuid, description: 'Gestion uniquement (créateur historique)' }
+        created_at: { type: string, format: date-time, description: Gestion uniquement }
+        updated_at: { type: string, format: date-time, description: Gestion uniquement }
+        can_edit: { type: boolean, description: 'Gestion uniquement : série non annulée dans une compétition non terminée/annulée' }
+        can_edit_schedule: { type: boolean, description: 'Gestion uniquement : date et horaires modifiables (aucune inscription confirmée)' }
+    SeriesEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/Series' }
+    SeriesList:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Series' } }
+    SeriesCreateRequest:
+      type: object
+      required: [discipline_id, date, start_time, end_time, capacity]
+      properties:
+        discipline_id: { type: string, format: uuid, description: Discipline déjà associée à la compétition }
+        date: { type: string, format: date }
+        start_time: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' }
+        end_time: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: Strictement postérieure à start_time }
+        capacity: { type: integer, minimum: 1 }
+    SeriesUpdateRequest:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        start_time: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' }
+        end_time: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' }
+        capacity: { type: integer, minimum: 1 }
     CompetitionRequest:
       type: object
       required: [name, shooting_range_id, start_date, end_date]

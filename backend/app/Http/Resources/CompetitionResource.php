@@ -6,6 +6,7 @@ use App\Contracts\CompetitionHistoryInspector;
 use App\Contracts\CompetitionRegistrationInspector;
 use App\Enums\CompetitionStatus;
 use App\Models\Competition;
+use App\Models\Series;
 use App\Services\Competition\CompetitionEditRules;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -43,7 +44,8 @@ class CompetitionResource extends JsonResource
                 'can_unarchive' => $this->archived_at !== null,
                 'can_delete' => $this->status === CompetitionStatus::Draft
                     && ! app(CompetitionRegistrationInspector::class)->hasRegistrations($this->resource)
-                    && ! app(CompetitionHistoryInspector::class)->hasHistory($this->resource),
+                    && ! app(CompetitionHistoryInspector::class)->hasHistory($this->resource)
+                    && ! Series::query()->whereHas('competitionDiscipline', fn ($q) => $q->where('competition_id', $this->id))->exists(),
             ]),
         ];
     }

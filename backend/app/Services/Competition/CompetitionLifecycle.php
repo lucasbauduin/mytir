@@ -10,6 +10,7 @@ use App\Enums\CompetitionStatus;
 use App\Exceptions\DomainRuleException;
 use App\Models\Competition;
 use App\Models\CompetitionDiscipline;
+use App\Models\Series;
 use App\Models\User;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
@@ -109,7 +110,7 @@ class CompetitionLifecycle
         DB::transaction(function () use ($actor, $target) {
             $competition = $this->lock($target);
 
-            if ($competition->status !== CompetitionStatus::Draft || $this->registrations->hasRegistrations($competition) || $this->history->hasHistory($competition)) {
+            if ($competition->status !== CompetitionStatus::Draft || $this->registrations->hasRegistrations($competition) || $this->history->hasHistory($competition) || $this->hasSeries($competition)) {
                 throw new DomainRuleException('Seul un brouillon sans inscription ni donnée historique peut être supprimé.', 'COMPETITION_DELETE_NOT_ALLOWED');
             }
 
@@ -118,6 +119,11 @@ class CompetitionLifecycle
             $competition->delete();
             $this->audit->record($actor, 'COMPETITION_DELETED', 'competition', $competition->uuid, 'Suppression d\'une compétition en brouillon.', $snapshot, null);
         });
+    }
+
+    private function hasSeries(Competition $competition): bool
+    {
+        return Series::query()->whereHas('competitionDiscipline', fn ($q) => $q->where('competition_id', $competition->id))->exists();
     }
 
     private function lock(Competition $competition): Competition

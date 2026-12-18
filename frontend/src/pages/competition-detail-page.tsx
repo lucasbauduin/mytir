@@ -6,6 +6,7 @@ import { useCurrentUser } from '@/features/auth/use-auth'
 import { CompetitionDetails } from '@/features/competitions/competition-details'
 import { CompetitionLifecycleActions } from '@/features/competitions/competition-lifecycle-actions'
 import { CompetitionForm } from '@/features/competitions/competition-form'
+import { SeriesSection } from '@/features/series/series-section'
 import { useCompetition } from '@/features/competitions/use-competitions'
 import { ApiError } from '@/services/api'
 
@@ -31,6 +32,12 @@ function CompetitionView({ id, manager }: { id: string; manager: boolean }) {
         <CardTitle>{competition.data.name}</CardTitle>
         <CardContent>
           <CompetitionDetails competition={competition.data} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardTitle>Séries</CardTitle>
+        <CardContent>
+          <SeriesSection competition={competition.data} manager={manager} />
         </CardContent>
       </Card>
       {manager && (

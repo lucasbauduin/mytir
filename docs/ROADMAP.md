@@ -226,8 +226,8 @@ Découpage en 4 lots. **Lot A (infrastructure e-mail et notifications internes) 
 ## Phase 11 — Exports et stabilisation
 
 ### Travaux
-- Exports CSV.
-- Exports XLSX.
+- [x] Exports CSV (lot A).
+- [x] Exports XLSX (lot A).
 - Feuilles d'émargement.
 - Vérification responsive.
 - Tests de sécurité.

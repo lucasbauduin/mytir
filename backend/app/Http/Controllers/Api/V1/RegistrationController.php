@@ -15,6 +15,7 @@ use App\Http\Resources\RegistrationResource;
 use App\Models\Registration;
 use App\Models\Series;
 use App\Models\User;
+use App\Services\Registration\RegistrationFilters;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -30,11 +31,7 @@ class RegistrationController extends Controller
         $query = Registration::query()->with(self::RELATIONS)->orderByDesc('id');
 
         $query->when($request->filled('status'), fn (Builder $q) => $q->where('status', $request->input('status')));
-        $query->when($request->filled('series_id'), fn (Builder $q) => $q->whereHas('series', fn ($s) => $s->where('uuid', $request->input('series_id'))));
-        $query->when($request->filled('competition_id'), fn (Builder $q) => $q->whereHas('series.competitionDiscipline.competition', fn ($c) => $c->where('uuid', $request->input('competition_id'))));
-        $query->when($request->filled('discipline_id'), fn (Builder $q) => $q->whereHas('series.competitionDiscipline.discipline', fn ($d) => $d->where('uuid', $request->input('discipline_id'))));
-        $query->when($request->filled('last_name'), fn (Builder $q) => $q->whereHas('user', fn ($u) => $u->where('last_name', 'like', $this->like($request->input('last_name')))));
-        $query->when($request->filled('first_name'), fn (Builder $q) => $q->whereHas('user', fn ($u) => $u->where('first_name', 'like', $this->like($request->input('first_name')))));
+        RegistrationFilters::apply($query, $request->only(['series_id', 'competition_id', 'discipline_id', 'last_name', 'first_name']));
 
         return RegistrationResource::collection($query->paginate((int) $request->input('per_page', 25))->withQueryString());
     }
@@ -114,10 +111,5 @@ class RegistrationController extends Controller
         $query = Registration::query()->with(self::RELATIONS)->where('user_id', $user->id)->orderByDesc('id');
 
         return RegistrationHistoryResource::collection($query->paginate((int) $request->input('per_page', 25))->withQueryString());
-    }
-
-    private function like(string $value): string
-    {
-        return '%'.addcslashes(trim($value), '\\%_').'%';
     }
 }

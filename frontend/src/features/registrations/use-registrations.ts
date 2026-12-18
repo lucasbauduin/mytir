@@ -10,7 +10,7 @@ import {
   registrationResponseSchema,
   type RegistrationFilters,
 } from '@/features/registrations/schemas'
-import { apiGet, apiPost, ensureCsrfCookie } from '@/services/api'
+import { apiGet, apiGetBlob, apiPost, ensureCsrfCookie } from '@/services/api'
 
 export type CorrectionBody = {
   exceptional_correction?: true
@@ -47,6 +47,43 @@ export function useAllRegistrations(filters: RegistrationFilters) {
     queryFn: () =>
       apiGet(`/registrations?${params.toString()}`, registrationPageSchema),
     placeholderData: keepPreviousData,
+  })
+}
+
+export type ExportFormat = 'csv' | 'xlsx'
+
+const exportTypes: Record<ExportFormat, string> = {
+  csv: 'text/csv',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+}
+
+/** Export des inscriptions selon les filtres courants ; le fichier n'est ni mis en cache ni conservé. */
+export function useExportRegistrations(filters: RegistrationFilters) {
+  return useMutation({
+    mutationFn: ({
+      format,
+      includeCancelled,
+    }: {
+      format: ExportFormat
+      includeCancelled: boolean
+    }) => {
+      const params = new URLSearchParams({ format })
+      for (const key of [
+        'competition_id',
+        'discipline_id',
+        'series_id',
+        'last_name',
+        'first_name',
+      ] as const) {
+        const value = filters[key].trim()
+        if (value) params.set(key, value)
+      }
+      if (includeCancelled) params.set('include_cancelled', '1')
+      return apiGetBlob(
+        `/registrations/export?${params.toString()}`,
+        exportTypes[format],
+      )
+    },
   })
 }
 

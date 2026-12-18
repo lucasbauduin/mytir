@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\ProfileSecurityController;
 use App\Http\Controllers\Api\V1\RegistrationController;
+use App\Http\Controllers\Api\V1\RegistrationExportController;
 use App\Http\Controllers\Api\V1\ResultController;
 use App\Http\Controllers\Api\V1\SeasonCategoryRuleController;
 use App\Http\Controllers\Api\V1\SeasonController;
@@ -109,6 +110,8 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
         Route::patch('/series/{series}', [SeriesController::class, 'update'])->name('series.update');
         Route::get('/series/{series}/registrations/history', [RegistrationController::class, 'seriesHistory'])->name('series.registrations.history');
         Route::get('/users/{user}/registrations/history', [RegistrationController::class, 'competitorHistory'])->name('users.registrations.history');
+        Route::get('/registrations/export', RegistrationExportController::class)
+            ->middleware('throttle:registrations-export')->name('registrations.export');
         Route::get('/series/{series}/participants', [AttendanceController::class, 'participants'])->name('series.participants');
         Route::get('/series/{series}/attendance-sheet', [AttendanceController::class, 'sheet'])->name('series.attendance-sheet');
         Route::patch('/registrations/{registration}/attendance', [AttendanceController::class, 'update'])->name('registrations.attendance');

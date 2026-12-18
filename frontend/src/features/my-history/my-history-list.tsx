@@ -1,3 +1,4 @@
+import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -8,6 +9,7 @@ import {
   type MyHistoryEvent,
   type MyHistoryFilters,
 } from '@/features/my-history/schemas'
+import { apiGetBlob } from '@/services/api'
 import { useMyHistory } from '@/features/my-history/use-my-history'
 
 const inputClass =
@@ -27,6 +29,17 @@ function seriesLabel(event: MyHistoryEvent) {
   return parts.join(' · ')
 }
 
+function downloadPdf(blob: Blob) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `mon-historique-mytir-${new Date().toISOString().slice(0, 10).replaceAll('-', '')}.pdf`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
 export function MyHistoryList() {
   const [draft, setDraft] = useState<MyHistoryFilters>(emptyMyHistoryFilters)
   const [filters, setFilters] = useState<MyHistoryFilters>(
@@ -34,6 +47,10 @@ export function MyHistoryList() {
   )
   const [page, setPage] = useState(1)
   const history = useMyHistory(filters, page)
+  const exportPdf = useMutation({
+    mutationFn: () => apiGetBlob('/me/history/export'),
+    onSuccess: downloadPdf,
+  })
 
   return (
     <div className="flex flex-col gap-4">
@@ -78,6 +95,23 @@ export function MyHistoryList() {
           Réinitialiser
         </Button>
       </form>
+      <div className="flex flex-col gap-1">
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={exportPdf.isPending}
+            onClick={() => exportPdf.mutate()}
+          >
+            {exportPdf.isPending
+              ? 'Génération du PDF…'
+              : 'Télécharger mon historique complet (PDF)'}
+          </Button>
+        </div>
+        {exportPdf.isError && (
+          <p role="alert">{apiErrorMessage(exportPdf.error)}</p>
+        )}
+      </div>
       {history.isPending && <p>Chargement…</p>}
       {history.isError && <p role="alert">{apiErrorMessage(history.error)}</p>}
       {history.data && history.data.data.length === 0 && (

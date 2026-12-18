@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\LoginHistoryController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MeSessionController;
 use App\Http\Controllers\Api\V1\MyHistoryController;
+use App\Http\Controllers\Api\V1\MyHistoryExportController;
 use App\Http\Controllers\Api\V1\NewsController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
@@ -60,6 +61,8 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
         ->middleware('reauth')->name('me.sessions.destroy-others');
     Route::delete('/me/sessions/{session}', [MeSessionController::class, 'destroy'])->name('me.sessions.destroy');
     Route::get('/me/history', MyHistoryController::class)->name('me.history');
+    Route::get('/me/history/export', MyHistoryExportController::class)
+        ->middleware('throttle:history-export')->name('me.history.export');
     Route::get('/me/login-history', LoginHistoryController::class)->name('me.login-history');
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');

@@ -613,6 +613,11 @@ Décisions du lot B (Phase 9) :
 
 Export PDF de l'intégralité de l'historique, comprenant nom, prénom, licence FFTir, période couverte, date/heure de génération et chronologie.
 
+Décisions du lot C (Phase 9) :
+- `GET /api/v1/me/history/export` : tout compte actif, uniquement ses propres données, historique intégral sans filtre ni troncature ; limité à 10 exports par minute et par utilisateur.
+- Contenu : mêmes événements, libellés et origines que la vue (liste blanche du lot B), aucune identité de gestionnaire, aucun identifiant interne ni valeur brute ; chronologie en ordre ascendant (du plus ancien au plus récent) ; période couverte = dates extrêmes des événements (« Aucun événement » si vide) ; licence absente : « Non renseignée » ; dates et heures en Europe/Paris.
+- Le PDF n'est jamais stocké ; nom de fichier neutre `mon-historique-mytir-AAAAMMJJ.pdf`, `Cache-Control: no-store`. L'export n'est pas journalisé (simple lecture de ses propres données).
+
 ## 14. Statistiques
 
 Gestion sportive uniquement :

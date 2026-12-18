@@ -2303,6 +2303,29 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /me/history/export:
+    get:
+      tags: [Journal d'audit]
+      summary: Export PDF de mon historique
+      description: |
+        Accessible à tout compte authentifié actif ; PDF de l'historique intégral du seul utilisateur connecté (nom, prénom, licence FFTir, période couverte, date et heure de génération en `Europe/Paris`, chronologie ascendante). Mêmes événements, libellés et origines que `/me/history`, sans identité de gestionnaire ni identifiant interne. Généré en mémoire, jamais stocké ; `Cache-Control: no-store`, nom de fichier neutre `mon-historique-mytir-AAAAMMJJ.pdf`. Limité à 10 requêtes par minute et par utilisateur ; l'export n'est pas journalisé.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Document PDF.
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '429':
+          description: Trop de demandes d'export.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
   /series/{series}/participants:
     get:
       tags: [Présences]

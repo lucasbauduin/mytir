@@ -83,4 +83,59 @@ describe('mon historique', () => {
       await screen.findByText('Aucun événement dans votre historique.'),
     ).toBeInTheDocument()
   })
+
+  it("télécharge le PDF de l'historique complet et signale une erreur", async () => {
+    const user = userEvent.setup()
+    let exportCalls = 0
+    const fetchMock = vi.fn<typeof fetch>((input) => {
+      if (String(input).includes('/me/history/export')) {
+        exportCalls += 1
+        return exportCalls === 1
+          ? Promise.resolve(
+              new Response('%PDF-1.7', {
+                status: 200,
+                headers: { 'Content-Type': 'application/pdf' },
+              }),
+            )
+          : json({ message: 'Too Many Attempts.' }).then(
+              (r) => new Response(r.body, { status: 429 }),
+            )
+      }
+      return json({
+        data: [],
+        meta: { current_page: 1, last_page: 1, total: 0 },
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const createUrl = vi.fn(() => 'blob:pdf')
+    const revokeUrl = vi.fn()
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, {
+        createObjectURL: createUrl,
+        revokeObjectURL: revokeUrl,
+      }),
+    )
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {})
+    renderList()
+
+    const button = await screen.findByRole('button', {
+      name: /Télécharger mon historique complet/,
+    })
+    await user.click(button)
+    await vi.waitFor(() => expect(click).toHaveBeenCalledTimes(1))
+    expect(String(fetchMock.mock.calls.at(-1)?.[0])).toBe(
+      '/api/v1/me/history/export',
+    )
+    expect(createUrl).toHaveBeenCalled()
+    expect(revokeUrl).toHaveBeenCalledWith('blob:pdf')
+
+    await user.click(button)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Trop de tentatives',
+    )
+    click.mockRestore()
+  })
 })

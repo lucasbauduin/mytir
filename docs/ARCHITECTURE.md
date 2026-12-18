@@ -286,7 +286,7 @@ Les e-mails utilisent une adresse From et Reply-To génériques MyTir. Les modè
 Laravel Filesystem avec stockage local en V1, abstraction compatible S3 pour évolution ultérieure.
 
 Prévoir des composants de génération distincts :
-- PDF de l'historique personnel.
+- PDF de l'historique personnel : bibliothèque `dompdf/dompdf` 3.x (PHP pur, LGPL-2.1, sans service externe), police DejaVu Sans embarquée, ressources distantes, PHP et JavaScript désactivés, rendu Blade échappé, document généré en mémoire et jamais écrit sur disque. Mise en page en blocs (et non en tableau) pour limiter la mémoire de dompdf (environ 15 Ko par événement) ; lecture de la base par lots de 500.
 - CSV des inscriptions.
 - XLSX des inscriptions.
 - Feuille d'émargement imprimable.

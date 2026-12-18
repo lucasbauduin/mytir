@@ -5,7 +5,13 @@ import {
   seriesResponseSchema,
   type SeriesFormValues,
 } from '@/features/series/schemas'
-import { apiGet, apiPatch, apiPost, ensureCsrfCookie } from '@/services/api'
+import {
+  apiDeleteEmpty,
+  apiGet,
+  apiPatch,
+  apiPost,
+  ensureCsrfCookie,
+} from '@/services/api'
 
 const id = encodeURIComponent
 
@@ -46,6 +52,22 @@ export function useUpdateSeries(competitionId: string, seriesId: string) {
       return apiPatch(`/series/${id(seriesId)}`, seriesResponseSchema, values)
     },
     onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['series', competitionId] }),
+  })
+}
+
+export function useSeriesAction(competitionId: string, seriesId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (action: 'cancel' | 'delete') => {
+      await ensureCsrfCookie()
+      if (action === 'delete') {
+        await apiDeleteEmpty(`/series/${id(seriesId)}`)
+        return
+      }
+      await apiPost(`/series/${id(seriesId)}/cancel`, seriesResponseSchema, {})
+    },
+    onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ['series', competitionId] }),
   })
 }

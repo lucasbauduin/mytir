@@ -34,6 +34,8 @@ class SeriesResource extends JsonResource
                 'updated_at' => $this->updated_at->toIso8601String(),
                 'can_edit' => $editable,
                 'can_edit_schedule' => $editable && app(SeriesRegistrationInspector::class)->confirmedCount($this->resource) === 0,
+                'can_cancel' => $editable,
+                'can_delete' => ! $link->competition->status->isFinal() && ! app(SeriesRegistrationInspector::class)->hasHistory($this->resource),
             ]),
         ];
     }

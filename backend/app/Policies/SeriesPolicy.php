@@ -16,4 +16,14 @@ class SeriesPolicy
     {
         return $actor->isSportsManagement();
     }
+
+    public function cancel(User $actor, Series $series): bool
+    {
+        return $actor->isSportsManagement();
+    }
+
+    public function delete(User $actor, Series $series): bool
+    {
+        return $actor->isSportsManagement();
+    }
 }

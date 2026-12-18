@@ -1674,7 +1674,7 @@ paths:
       tags: [Séries]
       summary: Séries d'une compétition
       description: |
-        `SPORTS_MANAGEMENT` : toutes les compétitions. `COMPETITOR` : seulement si la compétition est visible (non `DRAFT`, non archivée) ; sinon 404. Tri par date puis heure de début. Liste complète non paginée. Les séries annulées restent listées (`is_cancelled`). Les champs `created_by`, `created_at`, `updated_at`, `can_edit`, `can_edit_schedule` ne sont exposés qu'à la gestion.
+        `SPORTS_MANAGEMENT` : toutes les compétitions. `COMPETITOR` : seulement si la compétition est visible (non `DRAFT`, non archivée) ; sinon 404. Tri par date puis heure de début. Liste complète non paginée. Les séries annulées restent listées (`is_cancelled`). Les champs `created_by`, `created_at`, `updated_at`, `can_edit`, `can_edit_schedule`, `can_cancel`, `can_delete` ne sont exposés qu'à la gestion.
       parameters:
         - { name: competition, in: path, required: true, schema: { type: string, format: uuid } }
       security: [{ sessionCookie: [] }]
@@ -1794,6 +1794,72 @@ paths:
               schema: { $ref: '#/components/schemas/Message' }
         '422':
           description: Données invalides ou règle métier violée (champ `code`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+    delete:
+      tags: [Séries]
+      summary: Supprime une série
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Suppression physique, uniquement sans inscription historique (même annulée) et tant que la compétition n'est ni `FINISHED` ni `CANCELLED`. Audit `SERIES_DELETED`. Codes 422 : `SERIES_COMPETITION_CLOSED`, `SERIES_HAS_REGISTRATION_HISTORY`.
+      parameters:
+        - { name: series, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204':
+          description: Série supprimée.
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Série introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Règle métier violée (champ `code`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /series/{series}/cancel:
+    post:
+      tags: [Séries]
+      summary: Annule une série
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Passe `is_cancelled` à vrai ; la série et son historique sont conservés et elle n'est plus modifiable. Autorisé tant que la compétition n'est ni `FINISHED` ni `CANCELLED`. Audit `SERIES_CANCELLED`. L'annulation des inscriptions confirmées, la libération des places et les notifications/e-mails (REGLES_METIER §6.1) sont branchés aux Phases 6 et 8 via `SeriesCancellationHandler` (neutre pour l'instant). Codes 422 : `SERIES_COMPETITION_CLOSED`, `SERIES_ALREADY_CANCELLED`.
+      parameters:
+        - { name: series, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Série annulée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeriesEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Série introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Règle métier violée (champ `code`).
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
@@ -2332,6 +2398,8 @@ components:
         updated_at: { type: string, format: date-time, description: Gestion uniquement }
         can_edit: { type: boolean, description: 'Gestion uniquement : série non annulée dans une compétition non terminée/annulée' }
         can_edit_schedule: { type: boolean, description: 'Gestion uniquement : date et horaires modifiables (aucune inscription confirmée)' }
+        can_cancel: { type: boolean, description: 'Gestion uniquement : série non annulée dans une compétition non terminée/annulée' }
+        can_delete: { type: boolean, description: 'Gestion uniquement : compétition non terminée/annulée et aucune inscription historique' }
     SeriesEnvelope:
       type: object
       properties:

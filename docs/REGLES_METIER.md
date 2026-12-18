@@ -264,8 +264,8 @@ Endpoints : `POST /api/v1/competitions/{id}/status` (corps `{status}`), `POST �
 Défauts retenus (proposés par l'agent, à confirmer par le propriétaire) :
 1. **Publication** : exige au moins une discipline associée. La publication n'envoie aucune annonce (l'annonce par e-mail est une opération distincte, Phase 8).
 2. **Retour en `DRAFT`** : refusé dès qu'une inscription existe (point d'extension `CompetitionRegistrationInspector`).
-3. **`FINISHED`** : les conditions de §8.3 portent sur séries, présences et résultats, qui n'existent qu'aux Phases 5 à 7. Le contrat `CompetitionCompletionInspector` les contrôlera ; tant qu'il n'est pas implémenté, le passage est autorisé. Aucune condition fondée sur les dates.
-4. **Annulation** : sans motif obligatoire. Elle ne supprime ni ne modifie aucune inscription ni aucun résultat. L'annulation des séries et des inscriptions confirmées (§5.4) sera réalisée par `CompetitionCancellationHandler` (Phases 5 et 6), appelé dans la même transaction ; notifications et e-mails relèvent de la Phase 8. Une compétition annulée non archivée reste visible des compétiteurs.
+3. **`FINISHED`** : les conditions de §8.3 portent sur séries, présences et résultats, qui n'existent qu'aux Phases 5 à 7. Le contrat `CompetitionCompletionInspector` les contrôlera ; la condition sur les séries est branchée au lot B de la Phase 5 (§6.3), celles sur présences et résultats le seront aux Phases 6 et 7. Aucune condition fondée sur les dates.
+4. **Annulation** : sans motif obligatoire. Elle ne supprime ni ne modifie aucune inscription ni aucun résultat. L'annulation des séries et des inscriptions confirmées (§5.4) est réalisée par `CompetitionCancellationHandler`, appelé dans la même transaction (séries : Phase 5 lot B, §6.3 ; inscriptions : Phase 6) ; notifications et e-mails relèvent de la Phase 8. Une compétition annulée non archivée reste visible des compétiteurs.
 5. **Archivage** (`archived_at`) : uniquement depuis `FINISHED` ou `CANCELLED`, réversible par la gestion ; une compétition archivée est masquée des compétiteurs (404) et des listes par défaut de la gestion.
 6. **Suppression physique** : uniquement un brouillon sans inscription ni donnée historique (`CompetitionHistoryInspector` pour les séries à venir) ; ses liens avec les disciplines sont supprimés avec lui. La suppression est auditée (`COMPETITION_DELETED`).
 7. Aucune réauthentification n'est exigée (hors liste de §2.0.1).
@@ -317,10 +317,24 @@ Décisions validées :
 Compléments retenus pour préserver l'intégrité, **à confirmer par le propriétaire** :
 1. Le retrait d'une discipline est refusé dès qu'une série existe, y compris annulée (la clé étrangère et la conservation de l'historique l'imposent ; la règle initiale ne visait que les séries non annulées).
 2. Un changement de dates de compétition est refusé si une série non annulée sortirait de la période (`COMPETITION_DATES_EXCLUDE_SERIES`).
-3. Un brouillon ayant des séries n'est pas supprimable en lot A (la suppression de séries relève du lot B).
+3. Un brouillon ayant des séries n'est pas supprimable (les séries se suppriment au lot B, §6.3).
 4. La liste des séries d'une compétition n'est pas paginée.
 
-Hors lot A : annulation et suppression de séries (lot B), inscriptions.
+Hors lot A : annulation et suppression de séries (lot B, §6.3), inscriptions.
+
+### 6.3 Mise en œuvre Phase 5, lot B (annulation et suppression)
+
+Décisions validées :
+- Annulation d'une série par la gestion sportive (`POST /api/v1/series/{id}/cancel`) : changement de statut (`is_cancelled`) audité (`SERIES_CANCELLED`), historique conservé, série ensuite non modifiable. Refus 422 : `SERIES_COMPETITION_CLOSED` (compétition `FINISHED`/`CANCELLED`), `SERIES_ALREADY_CANCELLED`.
+- Annulation des inscriptions confirmées, libération des places, notifications et e-mails (§6.1) : **non réalisés au lot B**, branchés aux Phases 6 et 8 via le point d'extension `SeriesCancellationHandler` (neutre ; appelé dans la transaction, série déjà marquée annulée, sans jamais supprimer d'inscription ni de résultat).
+- `CompetitionCancellationHandler` (implémenté par `CancelCompetitionSeries`) : l'annulation d'une compétition annule ses séries non annulées dans la même transaction (§5.4), une entrée d'audit `SERIES_CANCELLED` par série, sans toucher aux inscriptions ni résultats. Ordre de verrouillage : compétition, puis séries par identifiant ; l'échec d'un traitement annule toute l'opération.
+- Suppression physique d'une série (`DELETE /api/v1/series/{id}`, audit `SERIES_DELETED`) : uniquement sans inscription historique, même annulée, contrôlée par `SeriesRegistrationInspector::hasHistory` ; sinon 422 `SERIES_HAS_REGISTRATION_HISTORY`. Refusée aussi si la compétition est `FINISHED`/`CANCELLED` (`SERIES_COMPETITION_CLOSED`). Une série annulée sans inscription peut être supprimée.
+- `CompetitionHistoryInspector` : toute série, même annulée, est une donnée historique ; un brouillon ayant des séries n'est pas supprimable (`COMPETITION_DELETE_NOT_ALLOWED`) tant que ses séries ne sont pas supprimées.
+- Aucune réauthentification ni motif obligatoire. L'API expose `can_cancel` et `can_delete` à la gestion.
+
+**Point non tranché — §8.3 « toutes les séries sont terminées ou annulées »** : aucun état « terminée » n'est défini pour une série (seul `is_cancelled` existe) et aucune règle fondée sur les dates n'est validée. En conséquence `SeriesCompletionInspector` ne bloque jamais le passage à `FINISHED` à cause des séries. À préciser par le propriétaire (une série est-elle « terminée » lorsque sa date/heure de fin est passée ?).
+
+Dépend des Phases 6 et 8 : annulation des inscriptions confirmées et libération des places, notifications et e-mails, liens vers d'autres séries (Phase 6/8) ; conditions de présence et de résultat de §8.3 (Phases 6 et 7).
 
 ## 7. Inscriptions
 

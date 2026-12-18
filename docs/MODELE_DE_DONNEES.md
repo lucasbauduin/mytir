@@ -243,6 +243,8 @@ Mise en œuvre (Phase 5, lot A) :
 - Une compétition ou un lien `competition_disciplines` ayant des séries ne peut pas être supprimé ; la discipline retirée d'une compétition doit être sans série.
 - Les heures sont exposées au format `HH:MM`.
 
+Mise en œuvre (Phase 5, lot B) : l'annulation positionne `is_cancelled` (aucune autre colonne ajoutée) ; la suppression physique n'est possible que sans inscription historique (`SeriesRegistrationInspector`, neutre jusqu'à la Phase 6, puis contrôle sur `registrations`). Aucune migration.
+
 Si les séries traversant minuit devaient être autorisées un jour, remplacer le modèle date + heures par des `starts_at` / `ends_at` en DATETIME. Ce cas n'est pas prévu actuellement.
 
 ### 3.11 `registrations`

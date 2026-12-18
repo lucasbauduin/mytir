@@ -71,6 +71,8 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
     Route::middleware('role:SPORTS_MANAGEMENT')->group(function () {
         Route::post('/competitions/{competition}/series', [SeriesController::class, 'store'])->name('series.store');
         Route::patch('/series/{series}', [SeriesController::class, 'update'])->name('series.update');
+        Route::post('/series/{series}/cancel', [SeriesController::class, 'cancel'])->name('series.cancel');
+        Route::delete('/series/{series}', [SeriesController::class, 'destroy'])->name('series.destroy');
         Route::post('/competitions', [CompetitionController::class, 'store'])->name('competitions.store');
         Route::patch('/competitions/{competition}', [CompetitionController::class, 'update'])->name('competitions.update');
         Route::post('/competitions/{competition}/status', [CompetitionController::class, 'changeStatus'])->name('competitions.status');

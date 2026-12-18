@@ -133,4 +133,48 @@ describe('séries', () => {
     expect(screen.getAllByLabelText('Date')[0]).toBeDisabled()
     expect(screen.getAllByLabelText('Capacité')[0]).toBeEnabled()
   })
+
+  it('demande confirmation avant d’annuler une série puis affiche l’erreur par code', async () => {
+    const fetchMock = vi.fn<typeof fetch>((_input, init) =>
+      init?.method === 'POST'
+        ? json({ message: 'x', code: 'SERIES_ALREADY_CANCELLED' }, 422)
+        : json({ data: [{ ...item, can_cancel: true, can_delete: true }] }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderSection(true)
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Annuler la série' }),
+    )
+    expect(fetchMock.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(
+      false,
+    )
+    await user.click(screen.getByRole('button', { name: 'Confirmer' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Cette série est déjà annulée.',
+    )
+  })
+
+  it('refuse l’affichage des actions sans droit et signale le refus de suppression', async () => {
+    const fetchMock = vi.fn<typeof fetch>((_input, init) =>
+      init?.method === 'DELETE'
+        ? json({ message: 'x', code: 'SERIES_HAS_REGISTRATION_HISTORY' }, 422)
+        : json({ data: [{ ...item, can_cancel: false, can_delete: true }] }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderSection(true)
+
+    expect(
+      screen.queryByRole('button', { name: 'Annuler la série' }),
+    ).not.toBeInTheDocument()
+    await user.click(
+      await screen.findByRole('button', { name: 'Supprimer la série' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Confirmer' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'des inscriptions, même annulées',
+    )
+  })
 })

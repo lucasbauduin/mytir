@@ -100,21 +100,24 @@ Décisions validées : l'annulation des inscriptions futures d'un compétiteur d
 ## Phase 5 — Séries
 
 ### Travaux
-- Création et consultation des séries.
-- Contrôle dates et horaires.
-- Contrôle des chevauchements par discipline.
-- Capacité.
-- Modification de capacité.
-- Annulation et notifications.
-- Politique de suppression.
-- Audit.
+- [x] Lot A (PR #11) : socle des séries.
+- [x] Lot B : annulation (`is_cancelled`, audit), annulation en cascade des séries d'une compétition annulée (`CompetitionCancellationHandler`), suppression physique sans inscription historique, `CompetitionHistoryInspector` et `CompetitionCompletionInspector`, actions frontend.
+*Dépend des Phases 6 et 8 (point d'extension `SeriesCancellationHandler`) : annulation des inscriptions confirmées, libération des places, notifications et e-mails, liens vers d'autres séries. Dépend des Phases 6 et 7 : conditions de présence et de résultat de §8.3. Point à trancher : définition de « série terminée » (REGLES_METIER §6.3).*
+- [x] Création et consultation des séries.
+- [x] Contrôle dates et horaires.
+- [x] Contrôle des chevauchements par discipline.
+- [x] Capacité.
+- [x] Modification de capacité.
+- [x] Annulation et notifications.
+- [x] Politique de suppression.
+- [x] Audit.
 
 ### Critères d'acceptation
-- Une série est dans les dates de sa compétition.
-- Les horaires sont valides.
-- Deux séries d'une même discipline/compétition ne se chevauchent pas.
-- La capacité ne passe jamais sous le nombre d'inscriptions confirmées.
-- Une série historique ne peut pas être supprimée.
+- [x] Une série est dans les dates de sa compétition.
+- [x] Les horaires sont valides.
+- [x] Deux séries d'une même discipline/compétition ne se chevauchent pas.
+- [x] La capacité ne passe jamais sous le nombre d'inscriptions confirmées.
+- [x] Une série historique ne peut pas être supprimée.
 
 ## Phase 6 — Inscriptions
 

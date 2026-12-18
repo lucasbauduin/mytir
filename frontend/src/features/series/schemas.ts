@@ -11,6 +11,8 @@ export const seriesSchema = z.object({
   is_cancelled: z.boolean(),
   can_edit: z.boolean().optional(),
   can_edit_schedule: z.boolean().optional(),
+  can_cancel: z.boolean().optional(),
+  can_delete: z.boolean().optional(),
 })
 export type Series = z.infer<typeof seriesSchema>
 export const seriesResponseSchema = z.object({ data: seriesSchema })

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Competition\CancelSeries;
 use App\Actions\Competition\CreateSeries;
+use App\Actions\Competition\DeleteSeries;
 use App\Actions\Competition\UpdateSeries;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Series\SeriesRequest;
@@ -10,7 +12,9 @@ use App\Http\Resources\SeriesResource;
 use App\Models\Competition;
 use App\Models\Series;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 class SeriesController extends Controller
@@ -46,5 +50,20 @@ class SeriesController extends Controller
     public function update(SeriesRequest $request, Series $series, UpdateSeries $update): SeriesResource
     {
         return new SeriesResource($update($request->user(), $series, $request->validated())->load(self::RELATIONS));
+    }
+
+    public function cancel(Request $request, Series $series, CancelSeries $cancel): SeriesResource
+    {
+        Gate::authorize('cancel', $series);
+
+        return new SeriesResource($cancel($request->user(), $series)->load(self::RELATIONS));
+    }
+
+    public function destroy(Request $request, Series $series, DeleteSeries $delete): Response
+    {
+        Gate::authorize('delete', $series);
+        $delete($request->user(), $series);
+
+        return response()->noContent();
     }
 }

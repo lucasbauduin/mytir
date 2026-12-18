@@ -1,0 +1,441 @@
+# Règles métier — MyTir
+
+Ce document décrit les règles fonctionnelles qui doivent être appliquées par l'API, quel que soit le client utilisé.
+
+## 1. Utilisateurs et rôles
+
+### 1.1 Rôles
+
+- `SPORTS_MANAGEMENT` : accès aux fonctions de gestion sportive.
+- `COMPETITOR` : accès aux fonctions personnelles de compétiteur.
+
+Tous les membres de la gestion sportive ont les mêmes permissions.
+
+### 1.2 Invitation et activation
+
+- La gestion sportive invite un compétiteur par adresse e-mail.
+- Un membre de la gestion sportive peut inviter un autre membre de gestion sportive.
+- Le destinataire reçoit un lien sécurisé.
+- Il définit son mot de passe lors de l'activation.
+- Le jeton d'activation est stocké haché, à usage unique et limité dans le temps.
+- Un compte invité ne peut pas se connecter avant activation.
+
+### 1.3 Modification du profil
+
+Chaque utilisateur peut modifier ses propres données personnelles. Le changement d'e-mail n'est effectif qu'après validation de la nouvelle adresse.
+
+Le changement de mot de passe depuis le profil nécessite le mot de passe actuel. La réinitialisation par e-mail suit un parcours distinct.
+
+### 1.4 Désactivation d'un compétiteur
+
+Lors de la désactivation :
+1. Bloquer les connexions et nouvelles inscriptions.
+2. Annuler les inscriptions futures encore confirmées.
+3. Libérer les places.
+4. Notifier la gestion sportive.
+5. Journaliser la désactivation et les annulations.
+6. Conserver les inscriptions passées, présences et résultats.
+
+La désactivation ne supprime pas le compte ni son historique.
+
+### 1.5 Désactivation d'un gestionnaire
+
+Il doit rester au moins un compte actif `SPORTS_MANAGEMENT`.
+
+Avant de désactiver le dernier gestionnaire actif, attribuer le rôle à un autre compte actif et vérifier la présence d'au moins un gestionnaire actif après opération.
+
+Les entités créées par un gestionnaire gardent leur créateur historique.
+
+## 2. Sécurité des comptes
+
+- Mot de passe de 12 caractères minimum.
+- Pas de règles artificielles de complexité.
+- Hachage sécurisé.
+- Limitation progressive des tentatives répétées.
+- Limitation complémentaire par IP.
+- Pas de blocage définitif du compte à la suite d'échecs de connexion.
+- Pas de validation e-mail supplémentaire à chaque connexion depuis un nouvel appareil.
+- Alerte e-mail en cas de connexion considérée inhabituelle (Phase 8, voir §2.2).
+- Sessions simultanées autorisées.
+- Consultation et révocation des sessions depuis le profil.
+- Déconnexion après 30 minutes d'inactivité pour la gestion sportive et 2 heures pour les compétiteurs.
+- Réauthentification pour les opérations sensibles définies.
+- Récupération assistée possible si l'adresse e-mail est inaccessible.
+- Après récupération assistée, valider la nouvelle adresse, notifier l'ancienne si accessible et révoquer toutes les sessions actives.
+- Pas d'e-mail supplémentaire à chaque révocation de session.
+
+### 2.1 Journaux de connexion
+
+Enregistrer les connexions réussies et tentatives échouées, horodatage, IP, compte identifié si possible et user-agent.
+
+Conserver 12 mois, puis supprimer automatiquement.
+
+Chaque utilisateur consulte uniquement ses propres connexions. La gestion sportive a accès aux journaux nécessaires à la sécurité.
+
+### 2.2 Connexion inhabituelle
+
+Décision validée : la détection de connexion inhabituelle et l'alerte e-mail associée sont reportées à la Phase 8. En Phase 2, seul le journal de connexion (§2.1) est implémenté. Une nouvelle IP pourra servir de signal, sans être présentée comme une preuve d'accès frauduleux. Les règles précises de détection restent à définir (point ouvert).
+
+## 3. Saisons et catégories FFTir
+
+- Une saison possède un début et une fin.
+- Les catégories sont configurées par saison.
+- Les codes et plages de naissance doivent être paramétrables.
+- Les bornes de naissance sont inclusives.
+- Le calcul utilise date de naissance, sexe et saison.
+- Pour un compétiteur, licence FFTir, date de naissance et sexe (`M` ou `F`) sont obligatoires ; pour un membre de la gestion sportive, ils sont facultatifs (décision validée).
+- Les anciennes règles restent conservées.
+- La saison d'une compétition est calculée automatiquement à partir de ses dates.
+- Une compétition doit être intégralement comprise dans une seule saison.
+- Une compétition qui traverse deux saisons est refusée.
+
+Les règles FFTir ne doivent pas être codées en dur.
+
+Décision validée (V1) : la catégorie est calculée et paramétrée côté gestion sportive, et affichée dans le profil du compétiteur. Il n'y a pas de filtre ni d'export par catégorie en V1.
+
+## 4. Référentiels
+
+### 4.1 Disciplines
+
+La gestion sportive peut créer, modifier, activer et désactiver les disciplines. Une discipline inactive ne peut pas être ajoutée à une nouvelle compétition, mais reste visible dans l'historique.
+
+### 4.2 Stands
+
+La gestion sportive peut créer, modifier, activer et désactiver les stands. Un stand inactif reste référencé dans les compétitions historiques.
+
+## 5. Compétitions
+
+### 5.1 Données
+
+Une compétition comporte nom, stand, dates, description facultative, saison calculée et statut.
+
+Elle peut durer plusieurs jours.
+
+### 5.2 Statuts
+
+- `DRAFT`
+- `PUBLISHED`
+- `REGISTRATIONS_OPEN`
+- `REGISTRATIONS_CLOSED`
+- `FINISHED`
+- `CANCELLED`
+
+La gestion sportive change les statuts manuellement. Aucun changement automatique selon les dates n'est prévu en V1.
+
+- `DRAFT` : visible uniquement par la gestion sportive.
+- `PUBLISHED` : visible par les compétiteurs.
+- `REGISTRATIONS_OPEN` : inscriptions, changements et annulations ordinaires autorisés.
+- `REGISTRATIONS_CLOSED` : opérations d'inscription ordinaires interdites.
+- `FINISHED` : compétition terminée, résultats et présences immuables.
+- `CANCELLED` : compétition annulée, séries et inscriptions confirmées annulées.
+
+Transitions autorisées (décision validée), codées dans une machine à états ou un service centralisé :
+
+| Depuis | Vers autorisé |
+|---|---|
+| `DRAFT` | `PUBLISHED`, `CANCELLED` |
+| `PUBLISHED` | `REGISTRATIONS_OPEN`, `DRAFT` (tant qu'aucune inscription n'existe), `CANCELLED` |
+| `REGISTRATIONS_OPEN` | `REGISTRATIONS_CLOSED`, `CANCELLED` |
+| `REGISTRATIONS_CLOSED` | `REGISTRATIONS_OPEN` (réouverture), `FINISHED`, `CANCELLED` |
+| `FINISHED` | aucune : statut définitif, sans retour en arrière |
+| `CANCELLED` | aucune : statut définitif |
+
+`CANCELLED` est possible depuis tout statut sauf `FINISHED`. Toute autre transition est refusée. Les conditions de passage à `FINISHED` restent celles définies dans ce document.
+
+### 5.3 Annonce
+
+La publication et l'envoi de l'annonce sont deux opérations distinctes. La gestion sportive choisit quand envoyer l'annonce.
+
+L'annonce contient nom de compétition, lieu, dates et lien vers la compétition.
+
+### 5.4 Annulation
+
+L'annulation d'une compétition :
+- Annule les séries.
+- Annule les inscriptions confirmées.
+- Libère les places.
+- Envoie notification et e-mail aux compétiteurs concernés.
+- Conserve l'historique et les résultats déjà saisis.
+- Rend les résultats existants non modifiables.
+
+### 5.5 Archivage et suppression
+
+L'archivage masque la compétition des listes ordinaires, mais elle reste consultable par la gestion sportive.
+
+Une compétition avec inscriptions ou données historiques ne peut pas être supprimée physiquement. Une compétition en brouillon sans association historique peut l'être.
+
+## 6. Séries
+
+- Une série appartient à une discipline d'une compétition.
+- Sa date doit être comprise dans les dates de compétition.
+- L'heure de fin doit être strictement après l'heure de début.
+- Une série ne peut être créée ou modifiée dans une compétition annulée.
+- Une série complète n'accepte plus d'inscription.
+- Deux séries de même discipline dans une compétition ne peuvent pas se chevaucher.
+- Deux séries de disciplines différentes peuvent se chevaucher.
+- Une capacité est strictement positive (`>= 1`) à la création et à la modification (décision validée).
+- Une capacité peut être augmentée librement.
+- Une capacité ne peut pas être diminuée sous le nombre d'inscriptions confirmées.
+- La capacité ne déclenche pas de notification.
+- Si une série possède des inscriptions confirmées, sa date et ses horaires ne peuvent pas être modifiés.
+- Il faut alors annuler l'ancienne série et créer une nouvelle.
+- Une série avec inscriptions historiques, même annulées, ne peut pas être supprimée.
+
+### 6.1 Annulation de série
+
+L'annulation :
+- Annule les inscriptions confirmées.
+- Libère les places.
+- Informe les compétiteurs concernés par notification et e-mail.
+- Conserve l'historique.
+- Peut proposer des liens vers d'autres séries disponibles de la même discipline.
+- Ne réinscrit jamais automatiquement les compétiteurs.
+
+## 7. Inscriptions
+
+### 7.1 Conditions
+
+Une inscription est autorisée si :
+- Le compétiteur est actif.
+- La compétition est `REGISTRATIONS_OPEN`.
+- La série n'est pas annulée.
+- La capacité n'est pas atteinte.
+- Le compétiteur n'est pas déjà inscrit à la série.
+- Aucun autre créneau confirmé du compétiteur ne chevauche la série demandée.
+
+Un compétiteur peut s'inscrire à plusieurs séries d'une compétition si elles ne se chevauchent pas.
+
+Deux séries exactement consécutives sont autorisées. Aucun délai minimum n'est imposé.
+
+### 7.2 Acteurs
+
+Le compétiteur et la gestion sportive peuvent inscrire, modifier ou annuler une inscription pendant l'ouverture.
+
+La gestion sportive peut inscrire manuellement un compétiteur actif.
+
+L'inscription d'une personne sans compte MyTir actif est interdite.
+
+### 7.3 Annulation
+
+L'annulation libère immédiatement la place et conserve la ligne avec statut `CANCELLED`.
+
+Motifs :
+- `USER_REQUEST`
+- `MANAGEMENT_REQUEST`
+- `SERIES_CANCELLED`
+- `COMPETITION_CANCELLED`
+
+Conserver auteur, date et motif. Le commentaire interne facultatif est réservé à la gestion sportive.
+
+Lorsqu'un compétiteur annule, la gestion sportive reçoit une notification interne et un e-mail. L'information inclut compétiteur, compétition, discipline, série et date/heure d'annulation.
+
+### 7.4 Modification / changement de série
+
+Le changement est atomique :
+- Valider la destination et sa capacité.
+- Contrôler les chevauchements.
+- Annuler l'inscription précédente.
+- Créer une nouvelle inscription liée à l'ancienne.
+- Envoyer une confirmation au compétiteur.
+
+En cas d'échec d'une validation, aucune modification n'est appliquée.
+
+La gestion sportive peut modifier une inscription d'un compétiteur. Celui-ci reçoit un e-mail avec les nouvelles informations.
+
+### 7.5 Clôture
+
+Après `REGISTRATIONS_CLOSED`, les opérations normales sont interdites pour tous.
+
+Une correction exceptionnelle par la gestion sportive est possible avec confirmation explicite, justification obligatoire, audit et maintien des contrôles de capacité et d'intégrité.
+
+### 7.6 Concurrence
+
+Toute création, annulation ou modification est transactionnelle et protégée contre les accès concurrents.
+
+Le contrôle de capacité et de chevauchement doit être fait au sein de la transaction avec verrous adaptés. Les opérations concurrentes d'un même compétiteur doivent être sérialisées pour éviter deux réservations incompatibles.
+
+## 8. Présences et résultats
+
+### 8.1 Présence
+
+Valeurs :
+- `NOT_RECORDED`
+- `PRESENT`
+- `ABSENT`
+
+La gestion sportive peut modifier la présence jusqu'à la fin de la compétition.
+
+Toute modification de présence est tracée avec ancienne valeur, nouvelle valeur, auteur et horodatage.
+
+### 8.2 Résultats
+
+- Score numérique `DECIMAL(8,2)`.
+- Score >= 0.
+- Pas de score maximal V1.
+- Saisie possible uniquement si la présence est `PRESENT`.
+- Un résultat courant par inscription.
+- Le compétiteur voit uniquement ses propres résultats.
+- Les résultats deviennent immédiatement visibles après saisie.
+- La gestion sportive peut corriger un résultat avant la fin de la compétition.
+- Une correction est tracée avec ancienne et nouvelle valeur, auteur et horodatage.
+- Une compétition `FINISHED` rend les résultats immuables.
+- Un résultat existant est conservé si la série ou compétition est ensuite annulée.
+
+### 8.3 Conditions de fin
+
+Une compétition peut devenir `FINISHED` uniquement si :
+- Toutes les séries sont terminées ou annulées.
+- Toutes les inscriptions confirmées ont une présence `PRESENT` ou `ABSENT`.
+- Chaque présence `PRESENT` possède un résultat.
+
+Les absents ne nécessitent pas de résultat.
+
+## 9. Actualités
+
+La gestion sportive crée, modifie, publie, dépublie et archive les actualités.
+
+Champs : titre, contenu, date de publication, statut.
+
+Publication immédiate en V1. La première publication déclenche e-mail et notification interne aux compétiteurs actifs.
+
+Une correction d'une actualité déjà publiée ne déclenche pas une nouvelle notification.
+
+## 10. Notifications et rappels
+
+Les notifications internes restent non lues jusqu'à consultation.
+
+Rappels envoyés aux compétiteurs inscrits :
+- 7 jours avant.
+- 48 heures avant.
+- La veille au soir.
+
+Éviter les doublons en cas de réexécution des jobs.
+
+Les e-mails utilisent une adresse générique MyTir pour From et Reply-To. Les modèles sont prédéfinis et non personnalisables.
+
+L'historique des e-mails présente destinataire, sujet, date/heure, type, statut, motif d'échec et tentatives. La gestion sportive peut relancer un e-mail échoué.
+
+## 11. Tableaux de bord
+
+Gestion sportive :
+- Compétitions à venir et statuts.
+- Nombre d'inscriptions.
+- Taux de remplissage et séries complètes.
+- Inscriptions et annulations récentes.
+- Notifications non lues.
+- Actions nécessitant une intervention.
+
+Compétiteur :
+- Ses prochaines inscriptions.
+- Compétitions ouvertes.
+- Ses derniers résultats.
+- Notifications non lues.
+- Accès rapide à ses compétitions et inscriptions.
+
+## 12. Listes et exports
+
+La gestion sportive peut filtrer les inscriptions par compétition, discipline, série, nom et prénom.
+
+Exports CSV et XLSX :
+- Compétition complète.
+- Discipline.
+- Série.
+
+Colonnes : nom, prénom, licence FFTir, compétition, discipline, série.
+
+Les inscriptions annulées sont exclues par défaut, avec possibilité de les inclure.
+
+Feuille d'émargement par série : nom, prénom, licence, discipline, série, date/heure et colonne de signature/présence. Exclure les inscriptions annulées.
+
+## 13. Mon historique
+
+Le compétiteur voit une rubrique personnelle distincte du journal d'audit complet.
+
+Événements :
+- Inscriptions et confirmations.
+- Changements de série.
+- Annulations.
+- Modifications faites par la gestion sportive sur ses inscriptions.
+- Résultats et corrections.
+
+Afficher date et heure, ainsi que l'origine de l'action (compétiteur, gestion sportive ou système). Ne pas exposer inutilement l'identité d'un gestionnaire ni des informations concernant d'autres compétiteurs.
+
+Export PDF de l'intégralité de l'historique, comprenant nom, prénom, licence FFTir, période couverte, date/heure de génération et chronologie.
+
+## 14. Statistiques
+
+Gestion sportive uniquement :
+- Compétiteurs actifs et désactivés.
+- Compétitions organisées.
+- Participations effectives.
+- Inscriptions et annulations.
+- Taux moyen de remplissage.
+- Activité par saison sportive.
+
+Pas d'export statistique en V1.
+
+## 15. Paramètres et contact
+
+La gestion sportive modifie :
+- Nom du club.
+- Adresse.
+- Code postal.
+- Ville.
+- E-mail de contact.
+- Téléphone.
+
+La page de contact est accessible à tous et affiche l'e-mail du club avec lien `mailto:`.
+
+L'adresse de contact du club n'est pas utilisée comme expéditeur des e-mails MyTir.
+
+## 16. Journal d'audit
+
+Conservation sans limite de durée. Non modifiable et non supprimable depuis l'application.
+
+Tracer au minimum :
+- Comptes : invitation, activation, désactivation, réactivation, changement de rôle, données sportives et e-mail.
+- Compétitions : création, modifications, changements de statut, archivage, annulation.
+- Séries : création, capacité, annulation, suppression autorisée.
+- Inscriptions : création, annulation, changement de série, inscription manuelle, correction après clôture.
+- Présences : ancienne/nouvelle valeur.
+- Résultats : saisie et correction, ancienne/nouvelle valeur.
+- Actualités : création, publication, modification, archivage, remise en publication.
+- Paramètres du club : anciennes/nouvelles valeurs.
+- Récupération assistée de compte.
+
+Chaque entrée comporte acteur (ou système), action, cible, date/heure, description et anciennes/nouvelles valeurs lorsque pertinentes.
+
+Ne jamais enregistrer mot de passe, token ou secret.
+
+La gestion sportive voit le journal complet. Un compétiteur voit uniquement la vue personnelle des événements le concernant, y compris les actions effectuées par la gestion sportive sur ses inscriptions.
+
+## 17. Conservation des données
+
+- Pas de suppression physique d'inscription.
+- Pas de suppression de données sportives historiques.
+- Comptes désactivés conservés.
+- Anonymisation éventuelle ultérieure, hors V1.
+- Audit sans limite de durée.
+- Journaux de connexion 12 mois.
+- Les entités référentielles utilisées historiquement sont désactivées, pas supprimées.
+
+## 18. Éléments explicitement hors V1
+
+- Application mobile native.
+- Multi-clubs.
+- Mode sombre.
+- Traductions autres que français.
+- Anonymisation automatique.
+- Classements, palmarès et statistiques avancées.
+- Comparaison de résultats entre compétiteurs.
+- Export des résultats.
+- Documents de compétition.
+- Convocations individuelles.
+- FAQ.
+- Recherche globale.
+- Page de maintenance personnalisée.
+- 2FA.
+- Publication programmée des actualités.
+- Ouverture/fermeture automatique des inscriptions.
+- Personnalisation des e-mails.
+- Sauvegardes automatiques gérées par l'application.

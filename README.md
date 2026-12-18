@@ -1,2 +1,154 @@
-# mytir
-Dépôt de l'application MyTir
+# MyTir
+
+Application web de gestion sportive destinée à un club de tir unique.
+
+MyTir permet à la gestion sportive d'administrer les compétiteurs, les compétitions, les disciplines, les séries, les inscriptions, les présences, les résultats et la communication du club. Les compétiteurs disposent d'un espace personnel pour gérer leurs inscriptions et consulter leurs résultats et leur historique.
+
+## État du projet
+
+Ce dépôt contient la documentation de référence et le socle technique de la Phase 1 (backend Laravel, frontend React, Docker Compose, CI), sans fonctionnalité métier. Les choix décrits ici doivent guider l'implémentation. Lorsqu'une règle reste à préciser, ne pas inventer de comportement : consigner la question et demander une décision.
+
+## Stack cible
+
+- Backend : PHP 8.4 et Laravel 13.x.
+- Frontend : React + TypeScript + Vite.
+- Base de données : MariaDB 12.3 LTS.
+- Authentification : Laravel Sanctum.
+- API : REST/JSON versionnée sous `/api/v1/`.
+- UI : Tailwind CSS et shadcn/ui.
+- Formulaires : React Hook Form et Zod.
+- Données serveur : TanStack Query.
+- Backend tests : Pest.
+- Frontend tests : Vitest et React Testing Library.
+- Qualité : Laravel Pint, ESLint, Prettier et vérification TypeScript.
+- Environnement local : Docker Compose.
+- CI : GitHub Actions.
+
+Les versions de référence (PHP 8.4, Laravel 13.x, Node.js 26 LTS, MariaDB 12.3 LTS) sont documentées dans `docs/ARCHITECTURE.md` §6.0 ; les versions exactes sont verrouillées dans `backend/composer.lock`, `frontend/package-lock.json`, `frontend/.nvmrc` et les tags d'images Docker.
+
+## Structure cible
+
+```text
+mytir/
+├── backend/
+├── frontend/
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── MODELE_DE_DONNEES.md
+│   ├── REGLES_METIER.md
+│   └── ROADMAP.md
+├── AGENTS.md
+├── compose.yaml
+└── README.md
+```
+
+## Prérequis
+
+Installer les versions compatibles de :
+
+- Docker Engine ou Docker Desktop avec Docker Compose.
+- Git.
+- Un éditeur de code, par exemple Visual Studio Code.
+
+Pour le développement hors conteneurs, il faut également PHP 8.4, Composer, Node.js 26 LTS (voir `frontend/.nvmrc`) et npm.
+
+## Installation locale
+
+1. Cloner le dépôt :
+
+   ```bash
+   git clone <URL_DU_DEPOT>
+   cd mytir
+   ```
+
+2. Créer le fichier d'environnement Docker Compose et remplacer les valeurs factices (`DB_PASSWORD`, `DB_ROOT_PASSWORD`) :
+
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Démarrer les services :
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+   Au premier démarrage, le conteneur `backend` crée `backend/.env` à partir de `backend/.env.example`, installe les dépendances Composer et génère `APP_KEY`. Le conteneur `frontend` installe ses dépendances dans l'image (`npm ci`). Attendre que MariaDB soit saine (`docker compose ps`).
+
+4. Exécuter les migrations (non destructives à ce stade : tables techniques cache et jobs) :
+
+   ```bash
+   docker compose exec backend php artisan migrate
+   ```
+
+5. Vérifier :
+
+   - API : <http://localhost:8000/api/v1/health> doit répondre `{"status":"ok","database":"up"}`.
+   - Frontend : <http://localhost:5173> (appelle l'API via le proxy Vite sur `/api`).
+   - MariaDB depuis l'hôte : `127.0.0.1:3307` (utilisateur et mot de passe de `.env`).
+
+Services : `backend` (Laravel, port 8000), `frontend` (Vite, port 5173), `mariadb` (MariaDB 12.3.4, volume `mariadb-data`). Aucun worker ni scheduler n'est défini pour l'instant ; la queue utilise le driver `database`.
+
+## Configuration
+
+Ne jamais committer de secrets, mots de passe, clés API ou fichiers `.env`.
+
+Les variables attendues comprennent notamment :
+
+- Connexion MariaDB (`.env` racine pour Compose, `backend/.env` pour Laravel ; `APP_TIMEZONE=Europe/Paris`).
+- Clé d'application Laravel.
+- Ports exposés et URL de l'API (`VITE_PROXY_TARGET` pour le proxy du frontend).
+- Paramètres d'envoi d'e-mails.
+- Paramètres de session et cookies.
+- Configuration des queues et du stockage.
+
+Les fichiers `.env.example` ne doivent contenir que des valeurs fictives ou non sensibles.
+
+## Tests et qualité
+
+Backend :
+
+```bash
+docker compose exec backend php artisan test
+docker compose exec backend vendor/bin/pint --test
+```
+
+Les tests backend s'exécutent sur MariaDB (jamais SQLite) ; hors conteneurs, définir `DB_HOST`, `DB_USERNAME` et `DB_PASSWORD` vers une base MariaDB 12.3 accessible.
+
+Frontend :
+
+```bash
+cd frontend
+npm ci
+npm run test
+npm run lint
+npm run format:check
+npm run typecheck
+npm run build
+```
+
+La CI GitHub Actions (`.github/workflows/ci.yml`) exécute ces contrôles sur chaque push et Pull Request.
+
+## Conventions Git
+
+Branches principales :
+
+- `main` : versions validées.
+- `develop` : intégration.
+- `feature/*` : développements fonctionnels.
+
+Les changements sont proposés par Pull Request vers `develop`. Une version validée est ensuite intégrée à `main`.
+
+## Documentation
+
+- [Architecture technique](docs/ARCHITECTURE.md)
+- [Modèle de données](docs/MODELE_DE_DONNEES.md)
+- [Règles métier](docs/REGLES_METIER.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Instructions Copilot / agents](AGENTS.md)
+
+## Décisions et ambiguïtés
+
+Cette documentation consolide les décisions fonctionnelles actuellement connues, y compris les décisions de la Phase 0 (voir `docs/MODELE_DE_DONNEES.md` §9). Elle ne remplace pas la validation des points explicitement laissés ouverts, notamment les paramètres précis de détection d'une connexion inhabituelle (Phase 8) et les points listés en §9.2 du modèle de données.
+
+Toute évolution d'une règle doit être reflétée dans les documents concernés et accompagnée de tests.

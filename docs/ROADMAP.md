@@ -1,0 +1,242 @@
+# Roadmap de développement — MyTir
+
+## Principes de pilotage
+
+- Développer une phase à la fois.
+- Chaque phase doit produire un livrable exécutable et vérifiable.
+- Toute règle métier doit être couverte par des tests.
+- Ne pas commencer une phase dépendante tant que les fondations nécessaires ne sont pas validées.
+- Les changements de périmètre sont documentés et approuvés.
+- La roadmap est une séquence de livraison, pas une autorisation à ignorer les décisions non tranchées.
+
+## Phase 0 — Décisions et préparation — TERMINÉE
+
+### Travaux
+- [x] Valider le modèle relationnel détaillé (décisions consignées dans `MODELE_DE_DONNEES.md` §9 ; les migrations seront rédigées aux phases concernées).
+- [x] Confirmer les valeurs des enums et nullabilités.
+- [x] Choisir versions exactes PHP, Laravel, Node et MariaDB (`ARCHITECTURE.md` §6.0).
+- [x] Définir conventions de nommage et formatage (`ARCHITECTURE.md` §6.0.2).
+- [x] Définir stratégie de fuseau horaire (`ARCHITECTURE.md` §6.0.1).
+- [x] Définir les secrets et environnements (`ARCHITECTURE.md` §6.0.3).
+- [x] Préparer le dépôt GitHub (branches `main` et `develop` présentes).
+
+### Critères d'acceptation
+- Les documents fonctionnels et techniques sont versionnés.
+- Les décisions bloquantes pour les migrations sont résolues ; les points restés ouverts (non bloquants) sont listés en `MODELE_DE_DONNEES.md` §9.2.
+- Les versions sont compatibles et documentées ; leur verrouillage technique (lockfiles, `.nvmrc`, tag d'image) est réalisé en Phase 1.
+
+## Phase 1 — Initialisation — TERMINÉE
+
+### Travaux
+- [x] Monorepo.
+- [x] Docker Compose avec backend, frontend et MariaDB.
+- [x] Initialisation Laravel.
+- [x] Initialisation React/TypeScript/Vite.
+- [x] Configuration lint, format, tests et build.
+- [x] GitHub Actions.
+- [x] README d'installation.
+
+### Critères d'acceptation
+- Démarrage local documenté.
+- API Laravel accessible.
+- Frontend accessible.
+- Connexion MariaDB fonctionnelle.
+- CI verte sur une Pull Request.
+
+## Phase 2 — Authentification et comptes
+
+### Travaux
+- Migration users.
+- Authentification Sanctum.
+- Rôles et Policies.
+- Invitations et activation.
+- Réinitialisation de mot de passe.
+- Profil personnel.
+- Validation de changement d'e-mail.
+- Gestion des comptes par gestion sportive.
+- Désactivation et réactivation.
+- Règle du dernier gestionnaire actif.
+- Sessions et révocation.
+- Inactivité et limitations de connexion.
+- Journaux de connexion (seul le journal est implémenté en Phase 2 ; la détection de connexion inhabituelle est en Phase 8).
+
+### Critères d'acceptation
+- Un utilisateur non authentifié ne peut pas accéder aux fonctions privées.
+- Les autorisations sont contrôlées côté serveur.
+- Un compte désactivé ne peut plus se connecter.
+- Un compétiteur désactivé perd ses inscriptions futures confirmées selon les règles.
+- Il reste toujours au moins un gestionnaire actif.
+- Un utilisateur ne voit que ses propres sessions et connexions.
+
+## Phase 3 — Référentiels sportifs
+
+### Travaux
+- Saisons.
+- Catégories et règles par saison.
+- Calcul automatique de saison.
+- Calcul de catégorie.
+- Disciplines.
+- Stands de tir.
+- Paramètres du club.
+
+### Critères d'acceptation
+- Une compétition ne peut pas traverser deux saisons.
+- Les règles historiques restent consultables.
+- Une discipline ou un stand désactivé reste référencé dans l'historique.
+
+## Phase 4 — Compétitions
+
+### Travaux
+- CRUD autorisé des compétitions.
+- Association aux disciplines.
+- Statuts et transitions.
+- Publication.
+- Archivage.
+- Annulation.
+- Contrôle saison/date.
+- Audit.
+
+### Critères d'acceptation
+- Une compétition en brouillon n'est pas visible aux compétiteurs.
+- Les transitions de statut respectent la machine à états.
+- L'annulation préserve les inscriptions et résultats historiques.
+- Les opérations sont auditées.
+
+## Phase 5 — Séries
+
+### Travaux
+- Création et consultation des séries.
+- Contrôle dates et horaires.
+- Contrôle des chevauchements par discipline.
+- Capacité.
+- Modification de capacité.
+- Annulation et notifications.
+- Politique de suppression.
+- Audit.
+
+### Critères d'acceptation
+- Une série est dans les dates de sa compétition.
+- Les horaires sont valides.
+- Deux séries d'une même discipline/compétition ne se chevauchent pas.
+- La capacité ne passe jamais sous le nombre d'inscriptions confirmées.
+- Une série historique ne peut pas être supprimée.
+
+## Phase 6 — Inscriptions
+
+### Travaux
+- Inscription par compétiteur.
+- Inscription manuelle par gestion sportive.
+- Annulation.
+- Changement de série.
+- Motifs d'annulation.
+- Historique des inscriptions.
+- Vérification des chevauchements individuels.
+- Transactions, verrous et gestion de concurrence.
+- E-mails et notifications.
+- Audit.
+
+### Critères d'acceptation
+- Impossible de dépasser la capacité.
+- Impossible de créer deux inscriptions confirmées identiques.
+- Impossible de réserver deux séries qui se chevauchent pour le même compétiteur.
+- Changement de série atomique.
+- Une erreur ne laisse pas une inscription partiellement modifiée.
+- Les annulations restent historisées.
+
+## Phase 7 — Présences et résultats
+
+### Travaux
+- Liste des participants par série.
+- Feuille d'émargement imprimable.
+- Saisie présence.
+- Saisie et correction score.
+- Consultation des résultats.
+- Conditions de fin de compétition.
+- Audit des changements de présence et résultats.
+
+### Critères d'acceptation
+- Un résultat n'est possible que pour `PRESENT`.
+- Un résultat est visible uniquement par son propriétaire côté compétiteur.
+- Les corrections sont historisées.
+- Une compétition ne passe à `FINISHED` que si toutes les conditions sont respectées.
+- Présences et résultats sont immuables après fin.
+
+## Phase 8 — Communication et actualités
+
+### Travaux
+- Notifications internes.
+- E-mails.
+- Journal des e-mails et tentatives.
+- Relance manuelle des échecs.
+- Publication d'actualités.
+- Rappels à J-7, H-48 et veille au soir.
+- Alertes de connexion inhabituelle (détection reportée ici depuis la Phase 2 ; règles à définir).
+- Queue et Scheduler.
+
+### Critères d'acceptation
+- Les jobs peuvent être relancés sans doublon métier.
+- Un échec d'e-mail ne défait pas une opération métier validée.
+- Les notifications restent non lues jusqu'à consultation.
+- Une correction d'actualité publiée ne renvoie pas une annonce.
+- Les rappels ne sont envoyés qu'une fois par destinataire et événement.
+
+## Phase 9 — Audit et historique personnel
+
+### Travaux
+- Journal d'audit append-only.
+- Filtres gestion sportive.
+- Vue personnelle « Mon historique ».
+- Export PDF intégral.
+- Traçabilité de toutes les opérations décidées.
+- Vérification des accès et de l'absence de fuite de données.
+
+### Critères d'acceptation
+- Le journal complet est réservé à la gestion sportive.
+- Le compétiteur ne voit que les événements qui le concernent.
+- Les opérations réalisées par la gestion sportive sur ses inscriptions apparaissent dans son historique personnel.
+- Les événements affichent date et heure.
+- Le PDF contient uniquement les informations du compétiteur connecté.
+
+## Phase 10 — Tableaux de bord et statistiques
+
+### Travaux
+- Tableau de bord gestion sportive.
+- Tableau de bord compétiteur.
+- Indicateurs et agrégations par saison.
+
+### Critères d'acceptation
+- Les données correspondent aux règles métier.
+- Les compétiteurs ne voient que leurs propres informations.
+- Les statistiques sont réservées à la gestion sportive.
+
+## Phase 11 — Exports et stabilisation
+
+### Travaux
+- Exports CSV.
+- Exports XLSX.
+- Feuilles d'émargement.
+- Vérification responsive.
+- Tests de sécurité.
+- Tests de charge ciblés sur inscriptions.
+- Documentation API et exploitation.
+- Préparation production.
+
+### Critères d'acceptation
+- Les exports respectent filtres et permissions.
+- Les inscriptions annulées sont exclues par défaut.
+- Les tests critiques passent.
+- Les procédures de déploiement et restauration sont documentées.
+- La CI est entièrement verte.
+
+## Definition of Done
+
+Une fonctionnalité est terminée lorsque :
+- Les règles métier sont implémentées côté serveur.
+- Les autorisations sont testées.
+- Les migrations et index sont cohérents.
+- Les cas limites sont couverts.
+- Les tests automatisés passent.
+- L'interface gère chargement, succès et erreurs.
+- L'API est documentée.
+- Les documents concernés sont mis à jour.
+- Aucun secret ou donnée personnelle inutile n'est exposé dans les logs.

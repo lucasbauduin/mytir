@@ -1,3 +1,4 @@
+import { TableScroll } from '@/components/ui/table-scroll'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -38,54 +39,56 @@ export function EmailLogList() {
       {logs.isError && <p role="alert">{apiErrorMessage(logs.error)}</p>}
       {logs.data && logs.data.data.length === 0 && <p>Aucun e-mail.</p>}
       {logs.data && logs.data.data.length > 0 && (
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr>
-              <th>Destinataire</th>
-              <th>Sujet</th>
-              <th>Type</th>
-              <th>Date</th>
-              <th>Statut</th>
-              <th>Tentatives</th>
-              <th>Motif d'échec</th>
-              <th>
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {logs.data.data.map((log) => (
-              <tr key={log.id} className="border-t">
-                <td>{log.recipient}</td>
-                <td>{log.subject}</td>
-                <td>{emailTypeLabels[log.type] ?? log.type}</td>
-                <td>
-                  {log.created_at
-                    ? new Date(log.created_at).toLocaleString('fr-FR')
-                    : ''}
-                </td>
-                <td>{emailStatusLabels[log.status]}</td>
-                <td>{log.attempt_count}</td>
-                <td>{log.error_message}</td>
-                <td>
-                  {log.status === 'FAILED' && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={retry.isPending}
-                      onClick={() => retry.mutate(log.id)}
-                    >
-                      Relancer
-                    </Button>
-                  )}
-                </td>
+        <TableScroll label="Journal des e-mails">
+          <table className="w-full min-w-max text-left text-sm">
+            <thead>
+              <tr>
+                <th>Destinataire</th>
+                <th>Sujet</th>
+                <th>Type</th>
+                <th>Date</th>
+                <th>Statut</th>
+                <th>Tentatives</th>
+                <th>Motif d'échec</th>
+                <th>
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {logs.data.data.map((log) => (
+                <tr key={log.id} className="border-t">
+                  <td>{log.recipient}</td>
+                  <td>{log.subject}</td>
+                  <td>{emailTypeLabels[log.type] ?? log.type}</td>
+                  <td>
+                    {log.created_at
+                      ? new Date(log.created_at).toLocaleString('fr-FR')
+                      : ''}
+                  </td>
+                  <td>{emailStatusLabels[log.status]}</td>
+                  <td>{log.attempt_count}</td>
+                  <td>{log.error_message}</td>
+                  <td>
+                    {log.status === 'FAILED' && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={retry.isPending}
+                        onClick={() => retry.mutate(log.id)}
+                      >
+                        Relancer
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
       {logs.data && logs.data.meta.last_page > 1 && (
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="outline"
             size="sm"

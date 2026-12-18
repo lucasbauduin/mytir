@@ -136,6 +136,31 @@ describe('présences', () => {
     expect(await screen.findByText('Abel')).toBeInTheDocument()
     expect(screen.getByText('L123')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Imprimer' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('columnheader', { name: 'Signature / présence' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('region', { name: 'Participants de la série' }),
+    ).toHaveAttribute('tabindex', '0')
+    expect(screen.getByText(/Carabine · /)).toBeInTheDocument()
+  })
+
+  it('signale une feuille indisponible', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(() =>
+        json(
+          {
+            message: 'Cette série est annulée.',
+            code: 'ATTENDANCE_SHEET_NOT_AVAILABLE',
+          },
+          422,
+        ),
+      ),
+    )
+    wrap(<AttendanceSheet seriesId="s1" />)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
   it('saisit puis corrige le score d’un présent', async () => {

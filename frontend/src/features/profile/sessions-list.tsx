@@ -52,7 +52,7 @@ export function SessionsList() {
         {items.map((s) => (
           <li
             key={s.id}
-            className="flex items-center justify-between gap-4 text-sm"
+            className="flex flex-wrap items-center justify-between gap-4 text-sm"
           >
             <span>
               <strong>{s.device_label}</strong>

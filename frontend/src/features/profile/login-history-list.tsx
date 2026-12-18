@@ -44,7 +44,7 @@ export function LoginHistoryList() {
           </li>
         ))}
       </ul>
-      <div className="flex items-center gap-4 text-sm">
+      <div className="flex flex-wrap items-center gap-4 text-sm">
         <Button
           variant="outline"
           size="sm"

@@ -31,7 +31,7 @@ export function UserStatusActions({ user }: { user: User }) {
             Le compte ne pourra plus se connecter et ses sessions seront
             révoquées. Confirmer la désactivation ?
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               disabled={change.isPending}
               onClick={() =>

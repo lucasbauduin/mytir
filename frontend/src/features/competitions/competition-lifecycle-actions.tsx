@@ -100,7 +100,7 @@ export function CompetitionLifecycleActions({
           <p>
             {pending.warning} Confirmer : {pending.label.toLowerCase()} ?
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button disabled={lifecycle.isPending} onClick={confirm}>
               Confirmer
             </Button>

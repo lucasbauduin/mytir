@@ -85,7 +85,7 @@ export function AgeCategoryManager() {
       <ul className="flex flex-col gap-3">
         {categories.data.data.map((category) => (
           <li key={category.id} className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span>{category.name}</span>
               <Button
                 size="sm"

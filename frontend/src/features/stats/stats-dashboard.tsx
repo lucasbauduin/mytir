@@ -1,3 +1,4 @@
+import { TableScroll } from '@/components/ui/table-scroll'
 import { useState } from 'react'
 
 import { apiErrorMessage } from '@/features/account/api-error-message'
@@ -115,29 +116,31 @@ export function StatsDashboard() {
         <h2 id="stats-activity" className="text-xl font-semibold">
           Activité par saison
         </h2>
-        <table className="w-full text-left text-sm">
-          <caption className="sr-only">
-            Compétitions, inscriptions et participations par saison
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Saison</th>
-              <th scope="col">Compétitions</th>
-              <th scope="col">Inscriptions</th>
-              <th scope="col">Participations</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.seasons_activity.map((row) => (
-              <tr key={row.season.id} className="border-t">
-                <th scope="row">{row.season.name}</th>
-                <td>{row.competitions}</td>
-                <td>{row.registrations}</td>
-                <td>{row.participations}</td>
+        <TableScroll label="Activité par saison">
+          <table className="w-full min-w-max text-left text-sm">
+            <caption className="sr-only">
+              Compétitions, inscriptions et participations par saison
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Saison</th>
+                <th scope="col">Compétitions</th>
+                <th scope="col">Inscriptions</th>
+                <th scope="col">Participations</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.seasons_activity.map((row) => (
+                <tr key={row.season.id} className="border-t">
+                  <th scope="row">{row.season.name}</th>
+                  <td>{row.competitions}</td>
+                  <td>{row.registrations}</td>
+                  <td>{row.participations}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       </section>
     </div>
   )

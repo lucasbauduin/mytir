@@ -11,6 +11,7 @@ import { CompetitionsPage } from '@/pages/competitions-page'
 import { ClubSettingsPage } from '@/pages/club-settings-page'
 import { DisciplinesPage } from '@/pages/disciplines-page'
 import { AgeCategoriesPage } from '@/pages/age-categories-page'
+import { AuditLogsPage } from '@/pages/audit-logs-page'
 import { EmailLogsPage } from '@/pages/email-logs-page'
 import { EmailChangePage } from '@/pages/email-change-page'
 import { ForgotPasswordPage } from '@/pages/forgot-password-page'
@@ -82,6 +83,7 @@ export default function App() {
               <Route path="/actualites/:id" element={<NewsDetailPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/journal-emails" element={<EmailLogsPage />} />
+              <Route path="/journal-audit" element={<AuditLogsPage />} />
             </Route>
           </Route>
         </Routes>

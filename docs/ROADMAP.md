@@ -187,6 +187,11 @@ Découpage en 4 lots. **Lot A (infrastructure e-mail et notifications internes) 
 
 ## Phase 9 — Audit et historique personnel
 
+### Découpage
+- [x] Lot A : journal d'audit complet (append-only applicatif, acteur système, masquage des secrets, `GET /api/v1/audit-logs` réservé à la gestion sportive avec filtres et pagination, page `/journal-audit`, audit de la fin de réinitialisation de mot de passe).
+- [ ] Lot B : vue personnelle « Mon historique » (colonne `subject_user_id`).
+- [ ] Lot C : export PDF et vérification finale des accès.
+
 ### Travaux
 - Journal d'audit append-only.
 - Filtres gestion sportive.

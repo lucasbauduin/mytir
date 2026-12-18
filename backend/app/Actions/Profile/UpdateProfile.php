@@ -2,12 +2,14 @@
 
 namespace App\Actions\Profile;
 
-use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 
 class UpdateProfile
 {
+    public function __construct(private readonly AuditTrail $audit) {}
+
     /** @param array{last_name: string, first_name: string, phone: ?string} $data */
     public function __invoke(User $user, array $data): User
     {
@@ -20,15 +22,7 @@ class UpdateProfile
                 $old = array_intersect_key($user->getOriginal(), $changes);
                 $user->save();
 
-                AuditLog::create([
-                    'actor_id' => $user->id,
-                    'action' => 'PROFILE_UPDATED',
-                    'entity_type' => 'user',
-                    'entity_id' => $user->uuid,
-                    'description' => 'Modification du profil par l\'utilisateur.',
-                    'old_values' => $old,
-                    'new_values' => $changes,
-                ]);
+                $this->audit->record($user, 'PROFILE_UPDATED', 'user', $user->uuid, 'Modification du profil par l\'utilisateur.', $old, $changes);
             }
 
             return $user;

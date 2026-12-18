@@ -4,14 +4,16 @@ namespace App\Actions\Account;
 
 use App\Enums\UserStatus;
 use App\Exceptions\InvitationTokenException;
-use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\UserInvitation;
 use App\Services\Account\InvitationToken;
+use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 
 class ActivateAccount
 {
+    public function __construct(private readonly AuditTrail $audit) {}
+
     /** @throws InvitationTokenException jeton inconnu, expiré/remplacé ou déjà utilisé */
     public function __invoke(string $token, string $password): User
     {
@@ -36,15 +38,10 @@ class ActivateAccount
             $user->update(['password' => $password, 'status' => UserStatus::Active]);
             $invitation->update(['accepted_at' => now()]);
 
-            AuditLog::create([
-                'actor_id' => $user->id,
-                'action' => 'USER_ACTIVATED',
-                'entity_type' => 'user',
-                'entity_id' => $user->uuid,
-                'description' => 'Activation du compte par l\'utilisateur invité.',
-                'old_values' => ['status' => UserStatus::Invited->value],
-                'new_values' => ['status' => UserStatus::Active->value],
-            ]);
+            $this->audit->record(
+                $user, 'USER_ACTIVATED', 'user', $user->uuid, 'Activation du compte par l\'utilisateur invité.',
+                ['status' => UserStatus::Invited->value], ['status' => UserStatus::Active->value],
+            );
 
             return $user;
         });

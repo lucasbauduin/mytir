@@ -2,9 +2,9 @@
 
 namespace App\Actions\Account;
 
-use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\Account\ManagerGuard;
+use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -13,6 +13,7 @@ class UpdateUserAccount
     public function __construct(
         private readonly ManagerGuard $guard,
         private readonly RevokeAccountSessions $sessions,
+        private readonly AuditTrail $audit,
     ) {}
 
     /**
@@ -85,14 +86,6 @@ class UpdateUserAccount
      */
     private function audit(User $actor, User $user, string $action, string $description, array $old, array $new): void
     {
-        AuditLog::create([
-            'actor_id' => $actor->id,
-            'action' => $action,
-            'entity_type' => 'user',
-            'entity_id' => $user->uuid,
-            'description' => $description,
-            'old_values' => $old,
-            'new_values' => $new,
-        ]);
+        $this->audit->record($actor, $action, 'user', $user->uuid, $description, $old, $new);
     }
 }

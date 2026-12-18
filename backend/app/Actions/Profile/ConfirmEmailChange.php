@@ -3,17 +3,17 @@
 namespace App\Actions\Profile;
 
 use App\Exceptions\InvalidEmailChangeException;
-use App\Models\AuditLog;
 use App\Models\EmailChangeRequest;
 use App\Models\User;
 use App\Services\Account\AccountMailDispatcher;
 use App\Services\Account\InvitationToken;
+use App\Services\Audit\AuditTrail;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 class ConfirmEmailChange
 {
-    public function __construct(private readonly AccountMailDispatcher $mails) {}
+    public function __construct(private readonly AccountMailDispatcher $mails, private readonly AuditTrail $audit) {}
 
     /** @throws InvalidEmailChangeException */
     public function __invoke(string $token): User
@@ -38,15 +38,10 @@ class ConfirmEmailChange
                 EmailChangeRequest::where('user_id', $user->id)->whereNull('consumed_at')->whereNull('cancelled_at')
                     ->update(['cancelled_at' => now()]);
 
-                AuditLog::create([
-                    'actor_id' => $user->id,
-                    'action' => 'EMAIL_CHANGED',
-                    'entity_type' => 'user',
-                    'entity_id' => $user->uuid,
-                    'description' => 'Changement d\'adresse e-mail validé.',
-                    'old_values' => ['email' => $oldEmail],
-                    'new_values' => ['email' => $user->email],
-                ]);
+                $this->audit->record(
+                    $user, 'EMAIL_CHANGED', 'user', $user->uuid, 'Changement d\'adresse e-mail validé.',
+                    ['email' => $oldEmail], ['email' => $user->email],
+                );
 
                 return [$user, $oldEmail];
             });

@@ -3,13 +3,15 @@
 namespace App\Actions\Account;
 
 use App\Enums\UserStatus;
-use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class ReactivateUser
 {
+    public function __construct(private readonly AuditTrail $audit) {}
+
     /** @throws ValidationException */
     public function __invoke(User $actor, User $target): User
     {
@@ -22,15 +24,10 @@ class ReactivateUser
 
             $user->update(['status' => UserStatus::Active]);
 
-            AuditLog::create([
-                'actor_id' => $actor->id,
-                'action' => 'USER_REACTIVATED',
-                'entity_type' => 'user',
-                'entity_id' => $user->uuid,
-                'description' => 'Réactivation d\'un compte.',
-                'old_values' => ['status' => UserStatus::Disabled->value],
-                'new_values' => ['status' => UserStatus::Active->value],
-            ]);
+            $this->audit->record(
+                $actor, 'USER_REACTIVATED', 'user', $user->uuid, 'Réactivation d\'un compte.',
+                ['status' => UserStatus::Disabled->value], ['status' => UserStatus::Active->value],
+            );
 
             return $user;
         });

@@ -2,16 +2,16 @@
 
 namespace App\Actions\Profile;
 
-use App\Models\AuditLog;
 use App\Models\EmailChangeRequest;
 use App\Models\User;
 use App\Services\Account\AccountMailDispatcher;
 use App\Services\Account\InvitationToken;
+use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 
 class RequestEmailChange
 {
-    public function __construct(private readonly AccountMailDispatcher $mails) {}
+    public function __construct(private readonly AccountMailDispatcher $mails, private readonly AuditTrail $audit) {}
 
     /**
      * Réponse identique que l'adresse soit libre ou déjà utilisée : aucun lien n'est envoyé dans ce cas.
@@ -39,15 +39,10 @@ class RequestEmailChange
                 'expires_at' => now()->addHours((int) config('account.email_change_ttl_hours')),
             ]);
 
-            AuditLog::create([
-                'actor_id' => $user->id,
-                'action' => 'EMAIL_CHANGE_REQUESTED',
-                'entity_type' => 'user',
-                'entity_id' => $user->uuid,
-                'description' => 'Demande de changement d\'adresse e-mail (en attente de validation).',
-                'old_values' => ['email' => $user->email],
-                'new_values' => ['pending_email' => $newEmail],
-            ]);
+            $this->audit->record(
+                $user, 'EMAIL_CHANGE_REQUESTED', 'user', $user->uuid, 'Demande de changement d\'adresse e-mail (en attente de validation).',
+                ['email' => $user->email], ['pending_email' => $newEmail],
+            );
 
             $this->mails->emailChange($request, $user, $token);
         });

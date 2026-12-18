@@ -4,18 +4,18 @@ namespace App\Actions\Account;
 
 use App\Enums\Role;
 use App\Enums\UserStatus;
-use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\UserInvitation;
 use App\Services\Account\AccountMailDispatcher;
 use App\Services\Account\InvitationToken;
+use App\Services\Audit\AuditTrail;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class InviteUser
 {
-    public function __construct(private readonly AccountMailDispatcher $mails) {}
+    public function __construct(private readonly AccountMailDispatcher $mails, private readonly AuditTrail $audit) {}
 
     /**
      * Crée le compte INVITED, ou ré-invite un compte encore INVITED (mêmes compte, nouvelles données).
@@ -63,19 +63,17 @@ class InviteUser
                     'created_by' => $actor->id,
                 ]);
 
-                AuditLog::create([
-                    'actor_id' => $actor->id,
-                    'action' => 'USER_INVITED',
-                    'entity_type' => 'user',
-                    'entity_id' => $user->uuid,
-                    'description' => $reinvitation ? 'Nouvelle invitation d\'un compte invité.' : 'Invitation d\'un nouvel utilisateur.',
-                    'new_values' => [
+                $this->audit->record(
+                    $actor, 'USER_INVITED', 'user', $user->uuid,
+                    $reinvitation ? 'Nouvelle invitation d\'un compte invité.' : 'Invitation d\'un nouvel utilisateur.',
+                    null,
+                    [
                         'role' => $user->role instanceof Role ? $user->role->value : $user->role,
                         'status' => UserStatus::Invited->value,
                         'reinvitation' => $reinvitation,
                         'expires_at' => $invitation->expires_at->toIso8601String(),
                     ],
-                ]);
+                );
 
                 $this->mails->invitation($invitation, $user, $token);
 

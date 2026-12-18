@@ -6,7 +6,7 @@ MyTir permet à la gestion sportive d'administrer les compétiteurs, les compét
 
 ## État du projet
 
-Ce dépôt contient la documentation de référence initiale. Les choix décrits ici doivent guider l'implémentation. Lorsqu'une règle reste à préciser, ne pas inventer de comportement : consigner la question et demander une décision.
+Ce dépôt contient la documentation de référence et le socle technique de la Phase 1 (backend Laravel, frontend React, Docker Compose, CI), sans fonctionnalité métier. Les choix décrits ici doivent guider l'implémentation. Lorsqu'une règle reste à préciser, ne pas inventer de comportement : consigner la question et demander une décision.
 
 ## Stack cible
 
@@ -24,7 +24,7 @@ Ce dépôt contient la documentation de référence initiale. Les choix décrits
 - Environnement local : Docker Compose.
 - CI : GitHub Actions.
 
-Les versions de référence (PHP 8.4, Laravel 13.x, Node.js 26 LTS, MariaDB 12.3 LTS) sont documentées dans `docs/ARCHITECTURE.md` §6.0 ; les versions exactes seront verrouillées dans les fichiers de dépendances en Phase 1.
+Les versions de référence (PHP 8.4, Laravel 13.x, Node.js 26 LTS, MariaDB 12.3 LTS) sont documentées dans `docs/ARCHITECTURE.md` §6.0 ; les versions exactes sont verrouillées dans `backend/composer.lock`, `frontend/package-lock.json`, `frontend/.nvmrc` et les tags d'images Docker.
 
 ## Structure cible
 
@@ -50,11 +50,9 @@ Installer les versions compatibles de :
 - Git.
 - Un éditeur de code, par exemple Visual Studio Code.
 
-Pour le développement hors conteneurs, il faut également PHP 8.4, Composer, Node.js et npm/pnpm selon le gestionnaire retenu.
+Pour le développement hors conteneurs, il faut également PHP 8.4, Composer, Node.js 26 LTS (voir `frontend/.nvmrc`) et npm.
 
 ## Installation locale
-
-> Les commandes ci-dessous décrivent le flux cible. Elles seront ajustées aux fichiers Docker Compose et scripts réellement ajoutés au dépôt.
 
 1. Cloner le dépôt :
 
@@ -63,11 +61,10 @@ Pour le développement hors conteneurs, il faut également PHP 8.4, Composer, No
    cd mytir
    ```
 
-2. Créer les fichiers d'environnement à partir des exemples lorsqu'ils seront disponibles :
+2. Créer le fichier d'environnement Docker Compose et remplacer les valeurs factices (`DB_PASSWORD`, `DB_ROOT_PASSWORD`) :
 
    ```bash
-   cp backend/.env.example backend/.env
-   cp frontend/.env.example frontend/.env
+   cp .env.example .env
    ```
 
 3. Démarrer les services :
@@ -76,28 +73,21 @@ Pour le développement hors conteneurs, il faut également PHP 8.4, Composer, No
    docker compose up -d --build
    ```
 
-4. Installer les dépendances backend :
+   Au premier démarrage, le conteneur `backend` crée `backend/.env` à partir de `backend/.env.example`, installe les dépendances Composer et génère `APP_KEY`. Le conteneur `frontend` installe ses dépendances dans l'image (`npm ci`). Attendre que MariaDB soit saine (`docker compose ps`).
 
-   ```bash
-   docker compose exec backend composer install
-   docker compose exec backend php artisan key:generate
-   ```
-
-5. Installer les dépendances frontend :
-
-   ```bash
-   docker compose exec frontend npm install
-   ```
-
-6. Exécuter les migrations :
+4. Exécuter les migrations (non destructives à ce stade : tables techniques cache et jobs) :
 
    ```bash
    docker compose exec backend php artisan migrate
    ```
 
-7. Démarrer les workers et le scheduler selon la configuration Compose.
+5. Vérifier :
 
-Les ports, noms de services et commandes définitifs doivent être documentés après la création effective de `compose.yaml`.
+   - API : <http://localhost:8000/api/v1/health> doit répondre `{"status":"ok","database":"up"}`.
+   - Frontend : <http://localhost:5173> (appelle l'API via le proxy Vite sur `/api`).
+   - MariaDB depuis l'hôte : `127.0.0.1:3307` (utilisateur et mot de passe de `.env`).
+
+Services : `backend` (Laravel, port 8000), `frontend` (Vite, port 5173), `mariadb` (MariaDB 12.3.4, volume `mariadb-data`). Aucun worker ni scheduler n'est défini pour l'instant ; la queue utilise le driver `database`.
 
 ## Configuration
 
@@ -105,9 +95,9 @@ Ne jamais committer de secrets, mots de passe, clés API ou fichiers `.env`.
 
 Les variables attendues comprennent notamment :
 
-- Connexion MariaDB.
+- Connexion MariaDB (`.env` racine pour Compose, `backend/.env` pour Laravel ; `APP_TIMEZONE=Europe/Paris`).
 - Clé d'application Laravel.
-- URL publique du frontend et URL API.
+- Ports exposés et URL de l'API (`VITE_PROXY_TARGET` pour le proxy du frontend).
 - Paramètres d'envoi d'e-mails.
 - Paramètres de session et cookies.
 - Configuration des queues et du stockage.
@@ -119,22 +109,25 @@ Les fichiers `.env.example` ne doivent contenir que des valeurs fictives ou non 
 Backend :
 
 ```bash
-cd backend
-php artisan test
-vendor/bin/pint --test
+docker compose exec backend php artisan test
+docker compose exec backend vendor/bin/pint --test
 ```
+
+Les tests backend s'exécutent sur MariaDB (jamais SQLite) ; hors conteneurs, définir `DB_HOST`, `DB_USERNAME` et `DB_PASSWORD` vers une base MariaDB 12.3 accessible.
 
 Frontend :
 
 ```bash
 cd frontend
+npm ci
 npm run test
 npm run lint
+npm run format:check
 npm run typecheck
 npm run build
 ```
 
-Les scripts exacts seront alignés sur les `package.json` et outils effectivement installés.
+La CI GitHub Actions (`.github/workflows/ci.yml`) exécute ces contrôles sur chaque push et Pull Request.
 
 ## Conventions Git
 

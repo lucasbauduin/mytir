@@ -177,8 +177,8 @@ Points d'attention :
 - UUID v7 : `Str::uuid7()` est disponible en Laravel 13 et `HasUuids` produit du v7 par défaut ; un test vérifie la version.
 - Alternatives LTS acceptables si un blocage de compatibilité apparaît : Node 24 LTS (fin de vie 30/04/2028) ; MariaDB 11.8 LTS (06/2028) ou 11.4 LTS (05/2029).
 - Les colonnes générées, index uniques et `CHECK` de `MODELE_DE_DONNEES.md` doivent être validés sur MariaDB 12.3 dès la Phase 1/2 ; si un écart est constaté, le signaler avant de changer de version.
-- Les versions exactes sont verrouillées dans `composer.lock`, le lockfile frontend, `.nvmrc`/`engines` et l'image Docker MariaDB (tag précis) lors de la Phase 1. Aucune dépendance n'est ajoutée en Phase 0.
-- Le gestionnaire de paquets frontend (npm ou pnpm) reste à choisir en Phase 1 (point ouvert).
+- Les versions exactes sont verrouillées (Phase 1) dans `composer.lock`, `package-lock.json`, `.nvmrc`/`engines` et l'image Docker MariaDB (tag précis) lors de la Phase 1. Aucune dépendance n'est ajoutée en Phase 0.
+- Gestionnaire de paquets frontend : npm (décision validée en Phase 1).
 
 ### 6.0.1 Fuseau horaire
 

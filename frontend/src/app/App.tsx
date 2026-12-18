@@ -31,6 +31,7 @@ import { ShootingRangesPage } from '@/pages/shooting-ranges-page'
 import { SeasonDetailPage } from '@/pages/season-detail-page'
 import { SeasonsPage } from '@/pages/seasons-page'
 import { SessionsPage } from '@/pages/sessions-page'
+import { StatsPage } from '@/pages/stats-page'
 import { UserDetailPage } from '@/pages/user-detail-page'
 import { UsersPage } from '@/pages/users-page'
 
@@ -75,6 +76,7 @@ export default function App() {
               />
               <Route path="/mon-historique" element={<MyHistoryPage />} />
               <Route path="/inscriptions" element={<RegistrationsPage />} />
+              <Route path="/statistiques" element={<StatsPage />} />
               <Route path="/saisons" element={<SeasonsPage />} />
               <Route path="/saisons/:id" element={<SeasonDetailPage />} />
               <Route path="/categories" element={<AgeCategoriesPage />} />

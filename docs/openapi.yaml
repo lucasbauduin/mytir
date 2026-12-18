@@ -22,6 +22,7 @@ tags:
   - name: Actualités
   - name: Notifications
   - name: E-mails
+  - name: Statistiques
 paths:
   /health:
     get:
@@ -495,6 +496,43 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /stats:
+    get:
+      tags: [Statistiques]
+      summary: Statistiques de la gestion sportive
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Totaux uniquement, aucune donnée nominative, aucun export.
+        Les indicateurs saisonniers (compétitions, participations, inscriptions, taux de remplissage) portent sur `season`
+        (saison courante, Europe/Paris, par défaut). Sans saison courante : `season` vaut `null` et ces indicateurs sont à 0
+        (`average_percent` à `null`). Les compétiteurs actifs/désactivés sont un instantané actuel (comptes invités et gestionnaires exclus).
+        Compétitions organisées : hors brouillon et annulées. Participations : présences confirmées (`PRESENT`) ; `distinct_competitors` compte chaque compétiteur une fois.
+        Inscriptions : par statut final ; les inscriptions remplacées lors d'un changement de série ne sont pas comptées.
+        Taux moyen de remplissage : moyenne simple des ratios inscrits confirmés / capacité (en %) sur les séries non annulées des compétitions organisées.
+        `seasons_activity` liste toutes les saisons, indépendamment du filtre.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: season, in: query, required: false, description: UUID de la saison (saison courante par défaut), schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Indicateurs.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StatsEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Saison inconnue.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationError' }
   /seasons/resolve:
     get:
       tags: [Saisons et catégories]
@@ -3018,6 +3056,66 @@ components:
         end_date: { type: string, format: date, description: Inclusive }
         is_active: { type: boolean }
         has_started: { type: boolean, description: "Début <= aujourd'hui (Europe/Paris) ; dates et règles figées." }
+    StatsSeason:
+      type: object
+      required: [id, name, start_date, end_date, is_active]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        is_active: { type: boolean }
+    Stats:
+      type: object
+      required: [season, competitors, competitions, participations, registrations, fill_rate, seasons_activity]
+      properties:
+        season: { allOf: [{ $ref: '#/components/schemas/StatsSeason' }], nullable: true }
+        competitors:
+          type: object
+          required: [active, disabled]
+          properties:
+            active: { type: integer, minimum: 0 }
+            disabled: { type: integer, minimum: 0 }
+        competitions:
+          type: object
+          required: [organized, cancelled]
+          properties:
+            organized: { type: integer, minimum: 0 }
+            cancelled: { type: integer, minimum: 0 }
+        participations:
+          type: object
+          required: [total, distinct_competitors]
+          properties:
+            total: { type: integer, minimum: 0 }
+            distinct_competitors: { type: integer, minimum: 0 }
+        registrations:
+          type: object
+          required: [confirmed, cancelled, total]
+          properties:
+            confirmed: { type: integer, minimum: 0 }
+            cancelled: { type: integer, minimum: 0 }
+            total: { type: integer, minimum: 0 }
+        fill_rate:
+          type: object
+          required: [average_percent, series_count]
+          properties:
+            average_percent: { type: number, nullable: true, minimum: 0, maximum: 100, description: Une décimale ; null sans série éligible }
+            series_count: { type: integer, minimum: 0 }
+        seasons_activity:
+          type: array
+          items:
+            type: object
+            required: [season, competitions, registrations, participations]
+            properties:
+              season: { $ref: '#/components/schemas/StatsSeason' }
+              competitions: { type: integer, minimum: 0 }
+              registrations: { type: integer, minimum: 0 }
+              participations: { type: integer, minimum: 0 }
+    StatsEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/Stats' }
     SeasonEnvelope:
       type: object
       properties:

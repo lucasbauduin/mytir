@@ -32,6 +32,9 @@ export function AppLayout() {
           )}
           {user?.role === 'SPORTS_MANAGEMENT' && (
             <>
+              <Link to="/statistiques" className="underline">
+                Tableau de bord
+              </Link>
               <Link to="/inscriptions" className="underline">
                 Inscriptions
               </Link>

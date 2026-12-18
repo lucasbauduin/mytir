@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\MeSessionController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\ProfileSecurityController;
 use App\Http\Controllers\Api\V1\RegistrationController;
+use App\Http\Controllers\Api\V1\ResultController;
 use App\Http\Controllers\Api\V1\SeasonCategoryRuleController;
 use App\Http\Controllers\Api\V1\SeasonController;
 use App\Http\Controllers\Api\V1\SeriesController;
@@ -84,6 +85,7 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
         Route::get('/series/{series}/participants', [AttendanceController::class, 'participants'])->name('series.participants');
         Route::get('/series/{series}/attendance-sheet', [AttendanceController::class, 'sheet'])->name('series.attendance-sheet');
         Route::patch('/registrations/{registration}/attendance', [AttendanceController::class, 'update'])->name('registrations.attendance');
+        Route::put('/registrations/{registration}/result', [ResultController::class, 'update'])->name('registrations.result');
         Route::post('/series/{series}/cancel', [SeriesController::class, 'cancel'])->name('series.cancel');
         Route::delete('/series/{series}', [SeriesController::class, 'destroy'])->name('series.destroy');
         Route::post('/competitions', [CompetitionController::class, 'store'])->name('competitions.store');

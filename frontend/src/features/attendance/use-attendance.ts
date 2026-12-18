@@ -4,9 +4,10 @@ import {
   attendanceSheetSchema,
   attendanceUpdateSchema,
   participantsSchema,
+  resultUpdateSchema,
   type AttendanceStatus,
 } from '@/features/attendance/schemas'
-import { apiGet, apiPatch, ensureCsrfCookie } from '@/services/api'
+import { apiGet, apiPatch, apiPut, ensureCsrfCookie } from '@/services/api'
 
 export function useParticipants(seriesId: string, enabled = true) {
   return useQuery({
@@ -47,6 +48,30 @@ export function useRecordAttendance(seriesId: string) {
         `/registrations/${encodeURIComponent(registrationId)}/attendance`,
         attendanceUpdateSchema,
         { attendance_status: status },
+      )
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['attendance', 'participants', seriesId],
+      }),
+  })
+}
+
+export function useRecordResult(seriesId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      registrationId,
+      score,
+    }: {
+      registrationId: string
+      score: string
+    }) => {
+      await ensureCsrfCookie()
+      return apiPut(
+        `/registrations/${encodeURIComponent(registrationId)}/result`,
+        resultUpdateSchema,
+        { score },
       )
     },
     onSettled: () =>

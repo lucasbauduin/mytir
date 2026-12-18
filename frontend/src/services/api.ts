@@ -114,6 +114,14 @@ export async function apiPatch<T>(
   return schema.parse(await request('PATCH', path, body))
 }
 
+export async function apiPut<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  body: unknown,
+): Promise<T> {
+  return schema.parse(await request('PUT', path, body))
+}
+
 export async function apiDelete<T>(
   path: string,
   schema: z.ZodType<T>,

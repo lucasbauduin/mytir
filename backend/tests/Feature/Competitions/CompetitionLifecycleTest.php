@@ -105,9 +105,9 @@ it('refuses to go back to draft once registrations exist', function () {
 it('enforces the completion extension point for FINISHED', function () {
     $this->app->bind(CompetitionCompletionInspector::class, fn () => new class implements CompetitionCompletionInspector
     {
-        public function canFinish(Competition $competition): bool
+        public function unmetCondition(Competition $competition): ?string
         {
-            return false;
+            return 'COMPETITION_FINISH_CONDITIONS_UNMET';
         }
     });
     $competition = ($this->make)(CompetitionStatus::RegistrationsClosed);

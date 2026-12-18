@@ -6,6 +6,7 @@ use App\Models\Competition;
 use App\Models\CompetitionDiscipline;
 use App\Models\Discipline;
 use App\Models\Registration;
+use App\Models\Result;
 use App\Models\Series;
 use App\Models\ShootingRange;
 use App\Models\SportSeason;
@@ -35,7 +36,7 @@ beforeEach(function () {
         $startAt = microtime(true) + 3.0;
         $processes = [];
         foreach ($jobs as $i => $job) {
-            $worker = ['register' => 'register-worker.php', 'change' => 'change-worker.php', 'attendance' => 'attendance-worker.php'][$job[0]] ?? 'cancel-worker.php';
+            $worker = ['register' => 'register-worker.php', 'change' => 'change-worker.php', 'attendance' => 'attendance-worker.php', 'result' => 'result-worker.php'][$job[0]] ?? 'cancel-worker.php';
             $cmd = [PHP_BINARY, __DIR__.'/'.$worker, (string) $startAt, $job[1], $job[2], $job[3], ...array_slice($job, 4)];
             $process = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, base_path());
             $processes[$i] = [$process, $pipes];
@@ -182,4 +183,34 @@ it('keeps attendance and audit consistent when the series is cancelled at the sa
         ->and($results[0])->toBeIn(['OK', 'ATTENDANCE_SERIES_CANCELLED', 'ATTENDANCE_REGISTRATION_CANCELLED'])
         ->and(AuditLog::where('action', 'ATTENDANCE_UPDATED')->count())->toBe($results[0] === 'OK' ? 1 : 0)
         ->and($registration->attendance_status->value)->toBe($results[0] === 'OK' ? 'PRESENT' : 'NOT_RECORDED');
+});
+
+it('audits a single result under simultaneous identical entries', function () {
+    $this->series->competitionDiscipline->competition->forceFill(['status' => 'REGISTRATIONS_CLOSED'])->save();
+    $registration = Registration::factory()->create(['user_id' => User::factory()->create()->id, 'series_id' => $this->series->id, 'attendance_status' => 'PRESENT']);
+
+    $results = ($this->race)(array_fill(0, 3, ['result', 'registration', $registration->uuid, $this->manager->uuid, '12.50']));
+
+    expect($results)->toBe(['OK', 'OK', 'OK'])
+        ->and(Result::where('registration_id', $registration->id)->count())->toBe(1)
+        ->and(AuditLog::where('action', 'RESULT_RECORDED')->count())->toBe(1)
+        ->and(AuditLog::where('action', 'RESULT_CORRECTED')->count())->toBe(0);
+});
+
+it('never leaves a result on a registration that stops being PRESENT', function () {
+    $this->series->competitionDiscipline->competition->forceFill(['status' => 'REGISTRATIONS_CLOSED'])->save();
+    $registration = Registration::factory()->create(['user_id' => User::factory()->create()->id, 'series_id' => $this->series->id, 'attendance_status' => 'PRESENT']);
+
+    $results = ($this->race)([
+        ['result', 'registration', $registration->uuid, $this->manager->uuid, '10.00'],
+        ['attendance', 'registration', $registration->uuid, $this->manager->uuid, 'ABSENT'],
+    ]);
+
+    $registration->refresh();
+    $hasResult = Result::where('registration_id', $registration->id)->exists();
+    if ($results[0] === 'OK') {
+        expect($results[1])->toBe('ATTENDANCE_RESULT_EXISTS')->and($registration->attendance_status->value)->toBe('PRESENT')->and($hasResult)->toBeTrue();
+    } else {
+        expect($results)->toBe(['RESULT_ATTENDANCE_NOT_PRESENT', 'OK'])->and($hasResult)->toBeFalse();
+    }
 });

@@ -10,11 +10,34 @@ export const attendanceLabels: Record<AttendanceStatus, string> = {
   ABSENT: 'Absent',
 }
 
+export const resultSummarySchema = z.object({
+  score: z.string(),
+  updated_at: z.string(),
+})
+
+export const scoreInputSchema = z
+  .string()
+  .trim()
+  .regex(
+    /^\d{1,6}([.,]\d{1,2})?$/,
+    'Score invalide : nombre positif, deux décimales au plus.',
+  )
+  .transform((value) => value.replace(',', '.'))
+
+export const resultUpdateSchema = z.object({
+  data: z.object({
+    registration_id: z.string(),
+    score: z.string(),
+    updated_at: z.string(),
+  }),
+})
+
 export const participantsSchema = z.object({
   data: z.array(
     z.object({
       registration_id: z.string(),
       attendance_status: attendanceStatusSchema,
+      result: resultSummarySchema.nullable().optional(),
       competitor: z.object({
         id: z.string(),
         first_name: z.string(),
@@ -23,7 +46,10 @@ export const participantsSchema = z.object({
       }),
     }),
   ),
-  meta: z.object({ attendance_open: z.boolean() }),
+  meta: z.object({
+    attendance_open: z.boolean(),
+    result_open: z.boolean().optional(),
+  }),
 })
 
 export const attendanceUpdateSchema = z.object({

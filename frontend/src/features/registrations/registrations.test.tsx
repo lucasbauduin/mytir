@@ -1,10 +1,12 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ChangeRegistration } from '@/features/registrations/change-registration'
 import { CancelRegistration } from '@/features/registrations/cancel-registration'
+import { MyRegistrations } from '@/features/registrations/my-registrations'
 import { MyRegistrationHistory } from '@/features/registrations/registration-history'
 import { RegisterControl } from '@/features/registrations/register-control'
 import { createQueryClient } from '@/lib/query-client'
@@ -256,5 +258,52 @@ describe('changement de série et correction exceptionnelle', () => {
     expect(
       screen.getByLabelText('Justification de la correction'),
     ).toBeInTheDocument()
+  })
+})
+
+describe('mes résultats', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('affiche le score du compétiteur dans ses inscriptions', async () => {
+    const registration = (id: string, result: unknown) => ({
+      id,
+      status: 'CONFIRMED',
+      attendance_status: 'PRESENT',
+      result,
+      created_at: '2027-01-01T10:00:00+00:00',
+      series: {
+        id: `s-${id}`,
+        date: '2027-03-06',
+        start_time: '09:00',
+        end_time: '10:00',
+        is_cancelled: false,
+        discipline: { id: 'd1', name: 'Carabine' },
+        competition: { id: 'c1', name: 'Open', status: 'REGISTRATIONS_CLOSED' },
+      },
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(() =>
+        json({
+          data: [
+            registration('r1', {
+              score: '245.50',
+              updated_at: '2027-03-06T10:00:00+00:00',
+            }),
+            registration('r2', null),
+          ],
+          meta: { current_page: 1, last_page: 1, total: 2 },
+        }),
+      ),
+    )
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter>
+          <MyRegistrations />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText(/Résultat : 245,50/)).toBeInTheDocument()
+    expect(screen.getAllByText(/Résultat :/)).toHaveLength(1)
   })
 })

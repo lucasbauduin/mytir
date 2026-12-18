@@ -144,25 +144,25 @@ Décisions validées : l'annulation des inscriptions futures d'un compétiteur d
 
 Phase 6 terminée, à l'exception des e-mails et notifications (Phase 8).
 
-## Phase 7 — Présences et résultats
+## Phase 7 — Présences et résultats (réalisée)
 
 ### Travaux
-- Liste des participants par série.
-- Feuille d'émargement imprimable.
-- Saisie présence.
-- Saisie et correction score.
-- Consultation des résultats.
-- Conditions de fin de compétition.
-- Audit des changements de présence et résultats.
+- [x] Liste des participants par série.
+- [x] Feuille d'émargement imprimable.
+- [x] Saisie présence.
+- [x] Saisie et correction score.
+- [x] Consultation des résultats.
+- [x] Conditions de fin de compétition.
+- [x] Audit des changements de présence et résultats.
 
-Découpage en deux lots. **Lot A (présences et émargement) : réalisé** — liste des participants, saisie de présence et audit, feuille d'émargement imprimable (REGLES_METIER §8.1.1). **Lot B** : résultats, consultation, conditions de fin `FINISHED`.
+Découpage en deux lots. **Lot A (présences et émargement) : réalisé** — liste des participants, saisie de présence et audit, feuille d'émargement imprimable (REGLES_METIER §8.1.1). **Lot B : réalisé** — table `results`, saisie et correction du score, consultation, conditions de fin `FINISHED` et immuabilité (REGLES_METIER §8.2.1). *Dépend de la Phase 8 : notifications et e-mails liés aux résultats (aucun prévu à ce jour). Reste à trancher : définition de « série terminée » (§6.3).*
 
 ### Critères d'acceptation
-- Un résultat n'est possible que pour `PRESENT`.
-- Un résultat est visible uniquement par son propriétaire côté compétiteur.
-- Les corrections sont historisées.
-- Une compétition ne passe à `FINISHED` que si toutes les conditions sont respectées.
-- Présences et résultats sont immuables après fin.
+- [x] Un résultat n'est possible que pour `PRESENT`.
+- [x] Un résultat est visible uniquement par son propriétaire côté compétiteur.
+- [x] Les corrections sont historisées.
+- [x] Une compétition ne passe à `FINISHED` que si toutes les conditions sont respectées (hors condition sur les séries, §6.3).
+- [x] Présences et résultats sont immuables après fin.
 
 ## Phase 8 — Communication et actualités
 

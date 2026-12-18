@@ -4,11 +4,12 @@ namespace App\Services\Registration;
 
 use App\Contracts\RegistrationResultInspector;
 use App\Models\Registration;
+use App\Models\Result;
 
-class NoRegistrationResultInspector implements RegistrationResultInspector
+class EloquentRegistrationResultInspector implements RegistrationResultInspector
 {
     public function hasResult(Registration $registration): bool
     {
-        return false;
+        return Result::query()->where('registration_id', $registration->id)->exists();
     }
 }

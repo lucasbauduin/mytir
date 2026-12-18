@@ -2053,7 +2053,7 @@ paths:
       tags: [Présences]
       summary: Saisit la présence d'une inscription (gestion sportive)
       description: |
-        Réservé à `SPORTS_MANAGEMENT`, une inscription à la fois. Transaction avec verrous (compétition, série, inscription). Autorisé uniquement pour une inscription `CONFIRMED` d'une série non annulée, lorsque la compétition est `REGISTRATIONS_CLOSED`. Une valeur identique est un no-op sans audit. Audit `ATTENDANCE_UPDATED` (ancienne et nouvelle valeur). Codes 422 (champ `code`, dans cet ordre de contrôle) : `ATTENDANCE_COMPETITION_CANCELLED`, `ATTENDANCE_COMPETITION_FINISHED`, `ATTENDANCE_SERIES_CANCELLED`, `ATTENDANCE_REGISTRATION_CANCELLED`, `ATTENDANCE_NOT_OPEN`, `ATTENDANCE_RESULT_EXISTS` (quitter `PRESENT` alors qu'un résultat existe ; actif à partir du lot B). Une valeur invalide échoue en 422 sans `code`.
+        Réservé à `SPORTS_MANAGEMENT`, une inscription à la fois. Transaction avec verrous (compétition, série, inscription). Autorisé uniquement pour une inscription `CONFIRMED` d'une série non annulée, lorsque la compétition est `REGISTRATIONS_CLOSED`. Une valeur identique est un no-op sans audit. Audit `ATTENDANCE_UPDATED` (ancienne et nouvelle valeur). Codes 422 (champ `code`, dans cet ordre de contrôle) : `ATTENDANCE_COMPETITION_CANCELLED`, `ATTENDANCE_COMPETITION_FINISHED`, `ATTENDANCE_SERIES_CANCELLED`, `ATTENDANCE_REGISTRATION_CANCELLED`, `ATTENDANCE_NOT_OPEN`, `ATTENDANCE_RESULT_EXISTS` (quitter `PRESENT` alors qu'un résultat existe ; effectif depuis le lot B). Une valeur invalide échoue en 422 sans `code`.
       parameters:
         - { name: registration, in: path, required: true, schema: { type: string, format: uuid } }
       security: [{ sessionCookie: [] }]
@@ -2068,6 +2068,46 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AttendanceUpdateEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Règle métier violée (champ `code`) ou validation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /registrations/{registration}/result:
+    put:
+      tags: [Présences]
+      summary: Saisit ou corrige le score d'une inscription (gestion sportive)
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Crée le résultat courant de l'inscription (un seul par inscription) ou corrige son score. Transaction avec verrous (compétition, série, inscription). Autorisé uniquement pour une inscription `CONFIRMED` à présence `PRESENT`, dans une série non annulée, lorsque la compétition est `REGISTRATIONS_CLOSED` ; corrections illimitées avant `FINISHED`. Une valeur identique est un no-op sans audit. Aucune suppression de résultat. Audit `RESULT_RECORDED` (saisie) ou `RESULT_CORRECTED` (ancienne et nouvelle valeur). Codes 422 (champ `code`, dans cet ordre de contrôle) : `RESULT_COMPETITION_CANCELLED`, `RESULT_COMPETITION_FINISHED`, `RESULT_SERIES_CANCELLED`, `RESULT_REGISTRATION_CANCELLED`, `RESULT_NOT_OPEN`, `RESULT_ATTENDANCE_NOT_PRESENT`. Un score invalide (négatif, plus de deux décimales, non numérique, supérieur à 999999.99 : borne de la colonne `DECIMAL(8,2)`, sans maximum métier) échoue en 422 sans `code`.
+      parameters:
+        - { name: registration, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResultUpdateRequest' }
+      responses:
+        '200':
+          description: Résultat enregistré (ou inchangé).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResultUpdateEnvelope' }
         '401':
           description: Non authentifié ou session expirée.
           content:
@@ -2214,7 +2254,7 @@ paths:
       tags: [Compétitions]
       summary: Change le statut d'une compétition
       description: |
-        Réservé à `SPORTS_MANAGEMENT`. Transitions validées uniquement : DRAFT→PUBLISHED ou CANCELLED ; PUBLISHED→REGISTRATIONS_OPEN ou DRAFT (sans inscription) ou CANCELLED ; REGISTRATIONS_OPEN→REGISTRATIONS_CLOSED ou CANCELLED ; REGISTRATIONS_CLOSED→REGISTRATIONS_OPEN ou FINISHED ou CANCELLED ; FINISHED et CANCELLED définitifs. Aucun changement automatique selon les dates. La publication exige au moins une discipline et n'envoie aucune annonce. L'annulation conserve inscriptions et résultats. Codes 422 : `COMPETITION_TRANSITION_NOT_ALLOWED`, `COMPETITION_PUBLISH_REQUIRES_DISCIPLINE`, `COMPETITION_DRAFT_HAS_REGISTRATIONS`, `COMPETITION_FINISH_CONDITIONS_UNMET`. Audit : `COMPETITION_PUBLISHED`, `COMPETITION_CANCELLED` ou `COMPETITION_STATUS_CHANGED` (ancien/nouveau statut).
+        Réservé à `SPORTS_MANAGEMENT`. Transitions validées uniquement : DRAFT→PUBLISHED ou CANCELLED ; PUBLISHED→REGISTRATIONS_OPEN ou DRAFT (sans inscription) ou CANCELLED ; REGISTRATIONS_OPEN→REGISTRATIONS_CLOSED ou CANCELLED ; REGISTRATIONS_CLOSED→REGISTRATIONS_OPEN ou FINISHED ou CANCELLED ; FINISHED et CANCELLED définitifs. Aucun changement automatique selon les dates. La publication exige au moins une discipline et n'envoie aucune annonce. L'annulation conserve inscriptions et résultats. Codes 422 : `COMPETITION_TRANSITION_NOT_ALLOWED`, `COMPETITION_PUBLISH_REQUIRES_DISCIPLINE`, `COMPETITION_DRAFT_HAS_REGISTRATIONS`, `COMPETITION_FINISH_ATTENDANCE_INCOMPLETE` (une inscription confirmée sans présence `PRESENT` ou `ABSENT`), `COMPETITION_FINISH_RESULT_MISSING` (un `PRESENT` sans résultat), `COMPETITION_FINISH_CONDITIONS_UNMET` (réservé). Les séries restent neutres (REGLES_METIER §6.3). Audit : `COMPETITION_PUBLISHED`, `COMPETITION_CANCELLED` ou `COMPETITION_STATUS_CHANGED` (ancien/nouveau statut).
       parameters:
         - { name: competition, in: path, required: true, schema: { type: string, format: uuid } }
       security: [{ sessionCookie: [] }]
@@ -2363,7 +2403,7 @@ components:
       type: object
       properties:
         message: { type: string }
-        code: { type: string, description: "Code métier stable (ex. `COMPETITION_NOT_EDITABLE`, `COMPETITION_DATES_LOCKED`, `COMPETITION_DISCIPLINES_LOCKED`, `COMPETITION_TRANSITION_NOT_ALLOWED`, `COMPETITION_PUBLISH_REQUIRES_DISCIPLINE`, `COMPETITION_DRAFT_HAS_REGISTRATIONS`, `COMPETITION_FINISH_CONDITIONS_UNMET`, `COMPETITION_ARCHIVE_NOT_ALLOWED`, `COMPETITION_ALREADY_ARCHIVED`, `COMPETITION_NOT_ARCHIVED`, `COMPETITION_DELETE_NOT_ALLOWED`, `SEASON_INACTIVE`, `SEASON_RULES_LOCKED`, `SEASON_DATES_LOCKED`, `PERIOD_SPANS_SEASONS`, `PERIOD_NOT_IN_SEASON`, `PERIOD_INVALID`)." }
+        code: { type: string, description: "Code métier stable (ex. `COMPETITION_NOT_EDITABLE`, `COMPETITION_DATES_LOCKED`, `COMPETITION_DISCIPLINES_LOCKED`, `COMPETITION_TRANSITION_NOT_ALLOWED`, `COMPETITION_PUBLISH_REQUIRES_DISCIPLINE`, `COMPETITION_DRAFT_HAS_REGISTRATIONS`, `COMPETITION_FINISH_ATTENDANCE_INCOMPLETE`, `COMPETITION_FINISH_RESULT_MISSING`, `COMPETITION_FINISH_CONDITIONS_UNMET`, `COMPETITION_ARCHIVE_NOT_ALLOWED`, `COMPETITION_ALREADY_ARCHIVED`, `COMPETITION_NOT_ARCHIVED`, `COMPETITION_DELETE_NOT_ALLOWED`, `SEASON_INACTIVE`, `SEASON_RULES_LOCKED`, `SEASON_DATES_LOCKED`, `PERIOD_SPANS_SEASONS`, `PERIOD_NOT_IN_SEASON`, `PERIOD_INVALID`)." }
         errors: { type: object, additionalProperties: { type: array, items: { type: string } } }
     Season:
       type: object
@@ -2753,6 +2793,7 @@ components:
         id: { type: string, format: uuid }
         status: { type: string, enum: [CONFIRMED, CANCELLED] }
         attendance_status: { type: string, enum: [NOT_RECORDED, PRESENT, ABSENT] }
+        result: { allOf: [{ $ref: '#/components/schemas/ResultSummary' }], nullable: true, description: "Résultat courant, null s'il n'en existe pas ; fourni uniquement au compétiteur propriétaire et à la gestion sportive, conservé si la série ou la compétition est annulée" }
         previous_registration_id: { type: string, format: uuid, nullable: true, description: "Inscription remplacée lors d'un changement de série" }
         created_at: { type: string, format: date-time }
         cancelled_at: { type: string, format: date-time, nullable: true }
@@ -2796,6 +2837,25 @@ components:
     AttendanceStatus:
       type: string
       enum: [NOT_RECORDED, PRESENT, ABSENT]
+    ResultSummary:
+      type: object
+      properties:
+        score: { type: string, example: '245.50', description: 'Score décimal à deux décimales' }
+        updated_at: { type: string, format: date-time }
+    ResultUpdateRequest:
+      type: object
+      required: [score]
+      properties:
+        score: { type: number, minimum: 0, maximum: 999999.99, example: 245.5, description: 'Au plus deux décimales' }
+    ResultUpdateEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            registration_id: { type: string, format: uuid }
+            score: { type: string, example: '245.50' }
+            updated_at: { type: string, format: date-time }
     AttendanceUpdateRequest:
       type: object
       required: [attendance_status]
@@ -2819,6 +2879,7 @@ components:
             properties:
               registration_id: { type: string, format: uuid }
               attendance_status: { $ref: '#/components/schemas/AttendanceStatus' }
+              result: { allOf: [{ $ref: '#/components/schemas/ResultSummary' }], nullable: true }
               competitor:
                 type: object
                 properties:
@@ -2830,6 +2891,7 @@ components:
           type: object
           properties:
             attendance_open: { type: boolean }
+            result_open: { type: boolean, description: 'Saisie du score possible (compétition REGISTRATIONS_CLOSED, série non annulée)' }
     AttendanceSheetEnvelope:
       type: object
       properties:

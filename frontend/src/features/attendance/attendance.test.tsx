@@ -137,4 +137,98 @@ describe('présences', () => {
     expect(screen.getByText('L123')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Imprimer' })).toBeInTheDocument()
   })
+
+  it('saisit puis corrige le score d’un présent', async () => {
+    const present = {
+      ...participants,
+      data: [
+        {
+          ...participants.data[0],
+          attendance_status: 'PRESENT',
+          result: { score: '10.00', updated_at: '2027-03-06T10:00:00+00:00' },
+        },
+      ],
+      meta: { attendance_open: true, result_open: true },
+    }
+    const fetchMock = vi.fn<typeof fetch>((input, init) => {
+      if (init?.method === 'PUT') {
+        return json({
+          data: {
+            registration_id: 'r1',
+            score: '12.50',
+            updated_at: '2027-03-06T11:00:00+00:00',
+          },
+        })
+      }
+      if (String(input).includes('csrf'))
+        return Promise.resolve(new Response(null, { status: 204 }))
+      return json(present)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    wrap(<SeriesParticipants seriesId="s1" sheetAvailable={false} />)
+    await user.click(
+      screen.getByRole('button', { name: 'Participants et présence' }),
+    )
+    const input = await screen.findByLabelText('Score de Paul Abel')
+    await user.clear(input)
+    await user.type(input, '12,5')
+    await user.click(
+      screen.getByRole('button', { name: /Corriger.*score de Paul Abel/ }),
+    )
+    const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')
+    expect(String(put?.[0])).toContain('/registrations/r1/result')
+    expect(put?.[1]?.body).toBe(JSON.stringify({ score: '12.5' }))
+  })
+
+  it('refuse un score invalide sans appel API et affiche le code métier', async () => {
+    const present = {
+      ...participants,
+      data: [{ ...participants.data[0], attendance_status: 'PRESENT' }],
+      meta: { attendance_open: true, result_open: true },
+    }
+    const fetchMock = vi.fn<typeof fetch>((input, init) => {
+      if (init?.method === 'PUT')
+        return json({ message: 'x', code: 'RESULT_COMPETITION_FINISHED' }, 422)
+      if (String(input).includes('csrf'))
+        return Promise.resolve(new Response(null, { status: 204 }))
+      return json(present)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    wrap(<SeriesParticipants seriesId="s1" sheetAvailable={false} />)
+    await user.click(
+      screen.getByRole('button', { name: 'Participants et présence' }),
+    )
+    const input = await screen.findByLabelText('Score de Paul Abel')
+    await user.type(input, '-3')
+    await user.click(screen.getByRole('button', { name: /Enregistrer/ }))
+    expect(await screen.findByText(/score invalide/i)).toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([, i]) => i?.method === 'PUT')).toBe(
+      false,
+    )
+
+    await user.clear(input)
+    await user.type(input, '5')
+    await user.click(screen.getByRole('button', { name: /Enregistrer/ }))
+    expect(await screen.findByText(/résultats sont figés/i)).toBeInTheDocument()
+  })
+
+  it('désactive la saisie du score hors clôture', async () => {
+    const present = {
+      ...participants,
+      data: [{ ...participants.data[0], attendance_status: 'PRESENT' }],
+      meta: { attendance_open: false, result_open: false },
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(() => json(present)),
+    )
+    const user = userEvent.setup()
+    wrap(<SeriesParticipants seriesId="s1" sheetAvailable={false} />)
+    await user.click(
+      screen.getByRole('button', { name: 'Participants et présence' }),
+    )
+    expect(await screen.findByLabelText('Score de Paul Abel')).toBeDisabled()
+  })
 })

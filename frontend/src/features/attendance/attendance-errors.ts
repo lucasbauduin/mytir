@@ -11,6 +11,14 @@ const messages: Record<string, string> = {
     'La présence se saisit une fois les inscriptions closes.',
   ATTENDANCE_RESULT_EXISTS:
     'Un résultat existe pour cette inscription : la présence ne peut plus quitter « Présent ».',
+  RESULT_COMPETITION_CANCELLED: 'Cette compétition est annulée.',
+  RESULT_COMPETITION_FINISHED:
+    'Cette compétition est terminée : les résultats sont figés.',
+  RESULT_SERIES_CANCELLED: 'Cette série est annulée.',
+  RESULT_REGISTRATION_CANCELLED: 'Cette inscription est annulée.',
+  RESULT_NOT_OPEN: 'Le résultat se saisit une fois les inscriptions closes.',
+  RESULT_ATTENDANCE_NOT_PRESENT:
+    'Un résultat n’est possible que pour un compétiteur présent.',
   ATTENDANCE_SHEET_NOT_AVAILABLE:
     'La feuille d’émargement est disponible une fois les inscriptions closes, pour une série non annulée.',
 }

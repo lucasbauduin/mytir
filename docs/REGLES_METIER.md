@@ -264,7 +264,7 @@ Endpoints : `POST /api/v1/competitions/{id}/status` (corps `{status}`), `POST �
 Défauts retenus (proposés par l'agent, à confirmer par le propriétaire) :
 1. **Publication** : exige au moins une discipline associée. La publication n'envoie aucune annonce (l'annonce par e-mail est une opération distincte, Phase 8).
 2. **Retour en `DRAFT`** : refusé dès qu'une inscription existe (point d'extension `CompetitionRegistrationInspector`).
-3. **`FINISHED`** : les conditions de §8.3 portent sur séries, présences et résultats, qui n'existent qu'aux Phases 5 à 7. Le contrat `CompetitionCompletionInspector` les contrôlera ; la condition sur les séries est branchée au lot B de la Phase 5 (§6.3), celles sur présences et résultats le seront aux Phases 6 et 7. Aucune condition fondée sur les dates.
+3. **`FINISHED`** : les conditions de §8.3 portent sur séries, présences et résultats, qui n'existent qu'aux Phases 5 à 7. Le contrat `CompetitionCompletionInspector` les contrôlera ; la condition sur les séries est branchée au lot B de la Phase 5 (§6.3), celles sur présences et résultats sont branchées au lot B de la Phase 7 (§8.2.1). Aucune condition fondée sur les dates.
 4. **Annulation** : sans motif obligatoire. Elle ne supprime ni ne modifie aucune inscription ni aucun résultat. L'annulation des séries et des inscriptions confirmées (§5.4) est réalisée par `CompetitionCancellationHandler`, appelé dans la même transaction (séries : Phase 5 lot B, §6.3 ; inscriptions : Phase 6, lot B, §7.8) ; notifications et e-mails relèvent de la Phase 8. Une compétition annulée non archivée reste visible des compétiteurs.
 5. **Archivage** (`archived_at`) : uniquement depuis `FINISHED` ou `CANCELLED`, réversible par la gestion ; une compétition archivée est masquée des compétiteurs (404) et des listes par défaut de la gestion.
 6. **Suppression physique** : uniquement un brouillon sans inscription ni donnée historique (`CompetitionHistoryInspector` pour les séries à venir) ; ses liens avec les disciplines sont supprimés avec lui. La suppression est auditée (`COMPETITION_DELETED`).
@@ -468,6 +468,20 @@ Toute modification de présence est tracée avec ancienne valeur, nouvelle valeu
 - Une correction est tracée avec ancienne et nouvelle valeur, auteur et horodatage.
 - Une compétition `FINISHED` rend les résultats immuables.
 - Un résultat existant est conservé si la série ou compétition est ensuite annulée.
+
+### 8.2.1 Mise en œuvre Phase 7, lot B (résultats et conditions de fin) — décisions validées
+
+Les décisions du lot A sont en §8.1.1 (il n'existe pas de §8.4).
+
+- Saisie et correction : `PUT /api/v1/registrations/{registration}/result` (corps `{score}`), gestion sportive uniquement, une inscription à la fois. Aligné sur la présence (§8.1.1) : inscription `CONFIRMED`, série non annulée, présence `PRESENT`, **compétition `REGISTRATIONS_CLOSED` uniquement** (pas de score pendant `REGISTRATIONS_OPEN`). Corrections illimitées tant que la compétition n'est pas `FINISHED`. Aucune suppression de résultat (pas de route DELETE).
+- Score : nombre à deux décimales au plus, `>= 0`, sans maximum métier ; la seule borne est celle de la colonne `DECIMAL(8,2)` (999999.99). Contrainte `CHECK (score >= 0)` en base (MariaDB 12.3) en plus de la validation.
+- Transaction avec verrous dans l'ordre fixe compétition, série, inscription. Une valeur identique est un no-op sans audit. Audit `RESULT_RECORDED` (saisie) et `RESULT_CORRECTED` (ancienne et nouvelle valeur, auteur, horodatage).
+- Codes 422 : `RESULT_COMPETITION_CANCELLED`, `RESULT_COMPETITION_FINISHED`, `RESULT_SERIES_CANCELLED`, `RESULT_REGISTRATION_CANCELLED`, `RESULT_NOT_OPEN`, `RESULT_ATTENDANCE_NOT_PRESENT`. Un score invalide échoue en 422 de validation sans `code`.
+- `RegistrationResultInspector` est implémenté sur la table `results` : quitter `PRESENT` est refusé (`ATTENDANCE_RESULT_EXISTS`) tant qu'un résultat existe.
+- Consultation : le résultat (`result.score`, `updated_at`) est ajouté aux inscriptions du compétiteur (« Mes inscriptions » et son historique, propriétaire uniquement) et à la gestion sportive (liste des inscriptions, participants d'une série). Visible dès la saisie. Conservé, et toujours affiché, si l'inscription, la série ou la compétition est ensuite annulée.
+- Fin de compétition (§8.3) : `CompetitionCompletionRules` (contrat `CompetitionCompletionInspector::unmetCondition`), évalué sous le verrou de la compétition. Codes 422 : `COMPETITION_FINISH_ATTENDANCE_INCOMPLETE` (une inscription `CONFIRMED` de la compétition est `NOT_RECORDED`), `COMPETITION_FINISH_RESULT_MISSING` (un `PRESENT` sans résultat). Les inscriptions annulées et les absents sont ignorés. `COMPETITION_FINISH_CONDITIONS_UNMET` est conservé pour les points d'extension génériques.
+- Immuabilité : après `FINISHED`, présences et résultats sont refusés (`ATTENDANCE_COMPETITION_FINISHED`, `RESULT_COMPETITION_FINISHED`).
+- **Point toujours ouvert** : la condition « toutes les séries sont terminées ou annulées » reste neutre (§6.3). La visibilité des résultats dans les notifications et e-mails dépend de la Phase 8.
 
 ### 8.3 Conditions de fin
 

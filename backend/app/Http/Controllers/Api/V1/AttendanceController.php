@@ -26,9 +26,11 @@ class AttendanceController extends Controller
                 'registration_id' => $r->uuid,
                 'competitor' => $this->competitor($r),
                 'attendance_status' => $r->attendance_status->value,
+                'result' => $r->result ? ['score' => $r->result->score, 'updated_at' => $r->result->updated_at->toIso8601String()] : null,
             ])->values(),
             'meta' => [
                 'attendance_open' => ! $series->is_cancelled && $series->competitionDiscipline->competition->status === CompetitionStatus::RegistrationsClosed,
+                'result_open' => ! $series->is_cancelled && $series->competitionDiscipline->competition->status === CompetitionStatus::RegistrationsClosed,
             ],
         ]);
     }
@@ -67,7 +69,7 @@ class AttendanceController extends Controller
     /** @return Collection<int, Registration> */
     private function confirmed(Series $series)
     {
-        return Registration::query()->with('user')
+        return Registration::query()->with('user', 'result')
             ->where('registrations.series_id', $series->id)
             ->where('registrations.status', RegistrationStatus::Confirmed->value)
             ->join('users', 'users.id', '=', 'registrations.user_id')

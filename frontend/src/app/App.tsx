@@ -4,6 +4,7 @@ import { AppProviders } from '@/app/providers'
 import { ProtectedRoute } from '@/features/auth/protected-route'
 import { AppLayout } from '@/layouts/app-layout'
 import { ActivationPage } from '@/pages/activation-page'
+import { AgeCategoriesPage } from '@/pages/age-categories-page'
 import { EmailChangePage } from '@/pages/email-change-page'
 import { ForgotPasswordPage } from '@/pages/forgot-password-page'
 import { HomePage } from '@/pages/home-page'
@@ -12,6 +13,8 @@ import { LoginHistoryPage } from '@/pages/login-history-page'
 import { LoginPage } from '@/pages/login-page'
 import { ProfilePage } from '@/pages/profile-page'
 import { ResetPasswordPage } from '@/pages/reset-password-page'
+import { SeasonDetailPage } from '@/pages/season-detail-page'
+import { SeasonsPage } from '@/pages/seasons-page'
 import { SessionsPage } from '@/pages/sessions-page'
 import { UserDetailPage } from '@/pages/user-detail-page'
 import { UsersPage } from '@/pages/users-page'
@@ -38,6 +41,9 @@ export default function App() {
               <Route path="/invitations" element={<InvitationPage />} />
               <Route path="/comptes" element={<UsersPage />} />
               <Route path="/comptes/:id" element={<UserDetailPage />} />
+              <Route path="/saisons" element={<SeasonsPage />} />
+              <Route path="/saisons/:id" element={<SeasonDetailPage />} />
+              <Route path="/categories" element={<AgeCategoriesPage />} />
             </Route>
           </Route>
         </Routes>

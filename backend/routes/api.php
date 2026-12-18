@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AccountActivationController;
+use App\Http\Controllers\Api\V1\AgeCategoryController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\InvitationController;
@@ -9,7 +10,10 @@ use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MeSessionController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\ProfileSecurityController;
+use App\Http\Controllers\Api\V1\SeasonCategoryRuleController;
+use App\Http\Controllers\Api\V1\SeasonController;
 use App\Http\Controllers\Api\V1\UserAccountController;
+use App\Http\Controllers\Api\V1\UserCategoryController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class)->name('health');
@@ -52,5 +56,21 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
         Route::patch('/{user}', [UserAccountController::class, 'update'])->name('users.update');
         Route::post('/{user}/deactivate', [UserAccountController::class, 'deactivate'])->name('users.deactivate');
         Route::post('/{user}/reactivate', [UserAccountController::class, 'reactivate'])->name('users.reactivate');
+        Route::get('/{user}/category', UserCategoryController::class)->name('users.category');
+    });
+
+    Route::middleware('role:SPORTS_MANAGEMENT')->group(function () {
+        Route::get('/seasons/resolve', [SeasonController::class, 'resolve'])->name('seasons.resolve');
+        Route::get('/seasons', [SeasonController::class, 'index'])->name('seasons.index');
+        Route::post('/seasons', [SeasonController::class, 'store'])->name('seasons.store');
+        Route::get('/seasons/{season}', [SeasonController::class, 'show'])->name('seasons.show');
+        Route::patch('/seasons/{season}', [SeasonController::class, 'update'])->name('seasons.update');
+        Route::get('/seasons/{season}/category-rules', [SeasonCategoryRuleController::class, 'index'])->name('seasons.rules.index');
+        Route::post('/seasons/{season}/category-rules', [SeasonCategoryRuleController::class, 'store'])->name('seasons.rules.store');
+        Route::patch('/seasons/{season}/category-rules/{rule}', [SeasonCategoryRuleController::class, 'update'])->name('seasons.rules.update');
+        Route::delete('/seasons/{season}/category-rules/{rule}', [SeasonCategoryRuleController::class, 'destroy'])->name('seasons.rules.destroy');
+        Route::get('/age-categories', [AgeCategoryController::class, 'index'])->name('age-categories.index');
+        Route::post('/age-categories', [AgeCategoryController::class, 'store'])->name('age-categories.store');
+        Route::patch('/age-categories/{age_category}', [AgeCategoryController::class, 'update'])->name('age-categories.update');
     });
 });

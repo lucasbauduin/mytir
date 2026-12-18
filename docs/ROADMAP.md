@@ -76,13 +76,9 @@ Décisions validées : l'annulation des inscriptions futures d'un compétiteur d
 ## Phase 3 — Référentiels sportifs
 
 ### Travaux
-- Saisons.
-- Catégories et règles par saison.
-- Calcul automatique de saison.
-- Calcul de catégorie.
-- Disciplines.
-- Stands de tir.
-- Paramètres du club.
+- [x] Lot A : saisons, catégories et règles par saison, calcul automatique de saison, calcul de catégorie.
+- [ ] Lot B : disciplines et stands de tir.
+- [ ] Lot C : paramètres du club.
 
 ### Critères d'acceptation
 - Une compétition ne peut pas traverser deux saisons.

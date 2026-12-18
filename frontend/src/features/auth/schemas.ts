@@ -1,5 +1,18 @@
 import { z } from 'zod'
 
+export const categoryResultSchema = z.object({
+  status: z.enum(['computed', 'not_computed']),
+  reason: z
+    .enum(['missing_data', 'no_season', 'no_matching_rule'])
+    .nullable()
+    .optional(),
+  code: z.string().nullable().optional(),
+  name: z.string().nullable().optional(),
+  season: z.object({ id: z.string(), name: z.string() }).nullable().optional(),
+})
+
+export type CategoryResult = z.infer<typeof categoryResultSchema>
+
 export const userSchema = z.object({
   id: z.string(),
   first_name: z.string(),
@@ -12,6 +25,7 @@ export const userSchema = z.object({
   role: z.enum(['SPORTS_MANAGEMENT', 'COMPETITOR']),
   status: z.enum(['INVITED', 'ACTIVE', 'DISABLED']),
   pending_email: z.string().nullable().optional(),
+  category: categoryResultSchema.optional(),
 })
 
 export const userResponseSchema = z.object({ data: userSchema })

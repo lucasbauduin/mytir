@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 
 import { Card, CardContent, CardTitle } from '@/components/ui/card'
 import { useCurrentUser } from '@/features/auth/use-auth'
+import { CategoryDisplay } from '@/features/seasons/category-display'
 import { ChangePasswordForm } from '@/features/profile/change-password-form'
 import { EmailChangeForm } from '@/features/profile/email-change-form'
 import { ProfileForm } from '@/features/profile/profile-form'
@@ -21,6 +22,7 @@ export function ProfilePage() {
                 Adresse e-mail : {user.email}
                 {user.license_number && ` · Licence : ${user.license_number}`}
               </p>
+              <CategoryDisplay category={user.category} />
               <ProfileForm key={user.id} user={user} />
             </CardContent>
           </Card>

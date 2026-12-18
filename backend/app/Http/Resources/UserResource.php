@@ -2,7 +2,9 @@
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\AgeCategoryResultResource as CategoryResource;
 use App\Models\User;
+use App\Services\Season\AgeCategoryCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -25,6 +27,10 @@ class UserResource extends JsonResource
             'sex' => $this->sex?->value,
             'role' => $this->role->value,
             'status' => $this->status->value,
+            'category' => $this->when(
+                $request->routeIs('me', 'me.update', 'users.show', 'users.update'),
+                fn () => new CategoryResource(app(AgeCategoryCalculator::class)->forUser($this->resource)),
+            ),
             'pending_email' => $this->when($request->routeIs('me', 'me.update'), fn () => $this->pendingEmailChange()?->new_email),
         ];
     }

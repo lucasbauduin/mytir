@@ -23,4 +23,25 @@ class UserPolicy
     {
         return $actor->is($target);
     }
+
+    public function viewAny(User $actor): bool
+    {
+        return $actor->isSportsManagement();
+    }
+
+    /** Gestion des comptes par la gestion sportive (données, rôle). */
+    public function manage(User $actor, User $target): bool
+    {
+        return $actor->isSportsManagement();
+    }
+
+    public function deactivate(User $actor, User $target): bool
+    {
+        return $actor->isSportsManagement();
+    }
+
+    public function reactivate(User $actor, User $target): bool
+    {
+        return $actor->isSportsManagement();
+    }
 }

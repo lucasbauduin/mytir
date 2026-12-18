@@ -13,6 +13,8 @@ import { LoginPage } from '@/pages/login-page'
 import { ProfilePage } from '@/pages/profile-page'
 import { ResetPasswordPage } from '@/pages/reset-password-page'
 import { SessionsPage } from '@/pages/sessions-page'
+import { UserDetailPage } from '@/pages/user-detail-page'
+import { UsersPage } from '@/pages/users-page'
 
 export default function App() {
   return (
@@ -34,6 +36,8 @@ export default function App() {
                 element={<LoginHistoryPage />}
               />
               <Route path="/invitations" element={<InvitationPage />} />
+              <Route path="/comptes" element={<UsersPage />} />
+              <Route path="/comptes/:id" element={<UserDetailPage />} />
             </Route>
           </Route>
         </Routes>

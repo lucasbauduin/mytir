@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: API MyTir
-  version: 0.4.0
+  version: 0.5.0
   description: |
-    API REST/JSON de MyTir (périmètre : Phase 2, lots A à C — authentification, invitations, activation, mot de passe, profil, changement d'e-mail, sessions, réauthentification, historique de connexions).
+    API REST/JSON de MyTir (périmètre : Phase 2, lots A à D — authentification, invitations, activation, mot de passe, profil, changement d'e-mail, sessions, réauthentification, historique de connexions, gestion des comptes).
     Authentification : Laravel Sanctum en cookies de session (SPA). Avant toute requête
     d'écriture, appeler `GET /auth/csrf-cookie`, puis renvoyer le cookie `XSRF-TOKEN`
     dans l'en-tête `X-XSRF-TOKEN`. Le cookie de session est `HttpOnly`.
@@ -250,6 +250,183 @@ paths:
               schema: { $ref: '#/components/schemas/Message' }
         '422':
           description: Données invalides ou adresse e-mail déjà utilisée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationError' }
+  /users:
+    get:
+      tags: [Comptes]
+      summary: Liste paginée des comptes
+      description: Réservé à `SPORTS_MANAGEMENT`. Tri par nom, prénom. Recherche `q` sur nom, prénom, e-mail et licence.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: role, in: query, schema: { type: string, enum: [SPORTS_MANAGEMENT, COMPETITOR] } }
+        - { name: status, in: query, schema: { type: string, enum: [INVITED, ACTIVE, DISABLED] } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        '200':
+          description: Page de comptes.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserPage' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Filtre invalide.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationError' }
+  /users/{user}:
+    get:
+      tags: [Comptes]
+      summary: Consulte un compte
+      description: Réservé à `SPORTS_MANAGEMENT`.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Compte.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserResponse' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Compte introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+    patch:
+      tags: [Comptes]
+      summary: Modifie un compte (gestion sportive)
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Modifie identité, téléphone, licence, date de naissance, sexe et rôle ;
+        l'e-mail n'est pas modifiable ici. Licence, date de naissance et sexe restent obligatoires pour un
+        `COMPETITOR` (état résultant). Un changement de rôle est refusé sur son propre compte ou s'il supprime le
+        dernier gestionnaire actif (422), et révoque les sessions du compte. Modifications auditées
+        (`USER_UPDATED`, `USER_ROLE_CHANGED`) avec anciennes et nouvelles valeurs ; aucune entrée si rien ne change.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateUserRequest' }
+      responses:
+        '200':
+          description: Compte mis à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserResponse' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Compte introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides, auto-modification du rôle ou dernier gestionnaire actif.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationError' }
+  /users/{user}/deactivate:
+    post:
+      tags: [Comptes]
+      summary: Désactive un compte actif
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. `ACTIVE` vers `DISABLED` uniquement. Refusé (422) sur son propre compte, pour un
+        compte non actif et pour le dernier gestionnaire actif. Révoque toutes les sessions du compte, appelle le point
+        d'extension d'annulation des inscriptions futures d'un compétiteur (aucune action en Phase 2) et consigne
+        `USER_DEACTIVATED`. L'opération est transactionnelle.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Compte désactivé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserResponse' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Compte introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Transition invalide, compte propre ou dernier gestionnaire actif.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationError' }
+  /users/{user}/reactivate:
+    post:
+      tags: [Comptes]
+      summary: Réactive un compte désactivé
+      description: Réservé à `SPORTS_MANAGEMENT`. `DISABLED` vers `ACTIVE` uniquement ; consigne `USER_REACTIVATED`. Les inscriptions annulées ne sont pas restaurées.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Compte réactivé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserResponse' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Compte introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Le compte n'est pas désactivé.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ValidationError' }
@@ -589,6 +766,24 @@ components:
         user_agent: { type: [string, 'null'] }
         device_label: { type: string }
         created_at: { type: string, format: date-time }
+    UserPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/User' }
+        links: { type: object }
+        meta: { type: object, description: "Pagination Laravel (current_page, per_page, total)" }
+    UpdateUserRequest:
+      type: object
+      properties:
+        first_name: { type: string, maxLength: 120 }
+        last_name: { type: string, maxLength: 120 }
+        phone: { type: [string, 'null'], maxLength: 40 }
+        role: { type: string, enum: [SPORTS_MANAGEMENT, COMPETITOR] }
+        license_number: { type: [string, 'null'], maxLength: 60, description: Obligatoire pour COMPETITOR }
+        birth_date: { type: [string, 'null'], format: date, description: Obligatoire pour COMPETITOR }
+        sex: { type: [string, 'null'], enum: [M, F, null], description: Obligatoire pour COMPETITOR }
     LoginHistoryPage:
       type: object
       properties:

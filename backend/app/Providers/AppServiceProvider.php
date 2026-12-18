@@ -2,8 +2,12 @@
 
 namespace App\Providers;
 
+use App\Contracts\CompetitionCancellationHandler;
+use App\Contracts\CompetitionCompletionInspector;
+use App\Contracts\CompetitionHistoryInspector;
 use App\Contracts\CompetitionRegistrationInspector;
 use App\Services\Club\ClubSettings;
+use App\Services\Competition\NoCompetitionExtensions;
 use App\Services\Competition\NoRegistrationInspector;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -20,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(ClubSettings::class);
         $this->app->bind(CompetitionRegistrationInspector::class, NoRegistrationInspector::class);
+        $this->app->bind(CompetitionCancellationHandler::class, NoCompetitionExtensions::class);
+        $this->app->bind(CompetitionCompletionInspector::class, NoCompetitionExtensions::class);
+        $this->app->bind(CompetitionHistoryInspector::class, NoCompetitionExtensions::class);
     }
 
     /**

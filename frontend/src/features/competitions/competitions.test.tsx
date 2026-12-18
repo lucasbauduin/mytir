@@ -1,9 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { CompetitionForm } from '@/features/competitions/competition-form'
+import { CompetitionLifecycleActions } from '@/features/competitions/competition-lifecycle-actions'
 import { CompetitionList } from '@/features/competitions/competition-list'
 import { createQueryClient } from '@/lib/query-client'
 
@@ -88,5 +90,67 @@ describe('compétitions', () => {
     expect(screen.getByLabelText('Date de début')).toBeDisabled()
     expect(screen.getByLabelText(/Carabine/)).toBeDisabled()
     expect(screen.getByText(/Carabine \(inactive\)/)).toBeInTheDocument()
+  })
+})
+
+describe('cycle de vie', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const published = {
+    ...competition,
+    status: 'PUBLISHED' as const,
+    allowed_transitions: ['REGISTRATIONS_OPEN', 'DRAFT', 'CANCELLED'] as (
+      'REGISTRATIONS_OPEN' | 'DRAFT' | 'CANCELLED'
+    )[],
+    can_delete: false,
+  }
+
+  it('demande confirmation puis affiche l’erreur par code', async () => {
+    const fetchMock = vi.fn<typeof fetch>((input, init) => {
+      if (String(input).endsWith('/status') && init?.method === 'POST') {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              message: 'x',
+              code: 'COMPETITION_DRAFT_HAS_REGISTRATIONS',
+            }),
+            { status: 422, headers: { 'Content-Type': 'application/json' } },
+          ),
+        )
+      }
+      return json({})
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderUi(<CompetitionLifecycleActions competition={published} />)
+
+    expect(
+      screen.queryByRole('button', { name: 'Supprimer le brouillon' }),
+    ).not.toBeInTheDocument()
+    await user.click(
+      screen.getByRole('button', { name: 'Repasser en brouillon' }),
+    )
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).endsWith('/status')),
+    ).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Confirmer' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Retour en brouillon impossible : des inscriptions existent.',
+    )
+  })
+
+  it('propose l’archivage d’une compétition annulée', () => {
+    stubApi()
+    renderUi(
+      <CompetitionLifecycleActions
+        competition={{
+          ...competition,
+          allowed_transitions: [],
+          can_archive: true,
+        }}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Archiver' })).toBeInTheDocument()
   })
 })

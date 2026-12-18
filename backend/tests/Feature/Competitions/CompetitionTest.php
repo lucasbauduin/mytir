@@ -43,7 +43,7 @@ it('requires authentication and restricts writes to sports management', function
 
     $this->actingAs($this->competitor)->postJson('/api/v1/competitions', ($this->payload)())->assertForbidden();
     $this->actingAs($this->competitor)->patchJson("/api/v1/competitions/{$competition->uuid}", ['name' => 'X'])->assertForbidden();
-    $this->actingAs($this->competitor)->deleteJson("/api/v1/competitions/{$competition->uuid}")->assertStatus(405);
+    $this->actingAs($this->competitor)->deleteJson("/api/v1/competitions/{$competition->uuid}")->assertForbidden();
 });
 
 it('creates a draft computed on the season, with disciplines and audit', function () {

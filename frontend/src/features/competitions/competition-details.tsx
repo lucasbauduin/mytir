@@ -1,7 +1,5 @@
-import {
-  competitionStatusLabels,
-  type Competition,
-} from '@/features/competitions/schemas'
+import { CompetitionStatusBadge } from '@/features/competitions/competition-status-badge'
+import { type Competition } from '@/features/competitions/schemas'
 import { formatDate } from '@/features/seasons/format'
 
 export function CompetitionDetails({
@@ -16,7 +14,7 @@ export function CompetitionDetails({
       <div>
         <dt className="font-medium">Statut</dt>
         <dd>
-          {competitionStatusLabels[competition.status]}
+          <CompetitionStatusBadge status={competition.status} />
           {competition.archived_at && ' (archivée)'}
         </dd>
       </div>

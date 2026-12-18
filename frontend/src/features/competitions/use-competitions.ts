@@ -4,8 +4,15 @@ import {
   competitionListSchema,
   competitionResponseSchema,
   type CompetitionFormValues,
+  type competitionStatuses,
 } from '@/features/competitions/schemas'
-import { apiGet, apiPatch, apiPost, ensureCsrfCookie } from '@/services/api'
+import {
+  apiDeleteEmpty,
+  apiGet,
+  apiPatch,
+  apiPost,
+  ensureCsrfCookie,
+} from '@/services/api'
 
 const competitionsKey = ['competitions'] as const
 const id = encodeURIComponent
@@ -45,6 +52,31 @@ export function useSaveCompetition(competitionId?: string) {
             values,
           )
         : apiPost('/competitions', competitionResponseSchema, values)
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: competitionsKey }),
+  })
+}
+
+export type LifecycleAction =
+  | { type: 'status'; status: (typeof competitionStatuses)[number] }
+  | { type: 'archive' }
+  | { type: 'unarchive' }
+  | { type: 'delete' }
+
+export function useCompetitionLifecycle(competitionId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (action: LifecycleAction) => {
+      await ensureCsrfCookie()
+      const base = `/competitions/${id(competitionId)}`
+      if (action.type === 'delete') return apiDeleteEmpty(base)
+      if (action.type === 'status') {
+        return apiPost(`${base}/status`, competitionResponseSchema, {
+          status: action.status,
+        })
+      }
+      return apiPost(`${base}/${action.type}`, competitionResponseSchema)
     },
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: competitionsKey }),

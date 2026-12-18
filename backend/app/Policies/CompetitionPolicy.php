@@ -26,4 +26,9 @@ class CompetitionPolicy
     {
         return $actor->isSportsManagement();
     }
+
+    public function manageLifecycle(User $actor, Competition $competition): bool
+    {
+        return $actor->isSportsManagement();
+    }
 }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { apiErrorMessage } from '@/features/account/api-error-message'
-import { competitionStatusLabels } from '@/features/competitions/schemas'
+import { CompetitionStatusBadge } from '@/features/competitions/competition-status-badge'
 import { useCompetitions } from '@/features/competitions/use-competitions'
 import { formatDate } from '@/features/seasons/format'
 
@@ -57,7 +57,7 @@ export function CompetitionList({ manager }: { manager: boolean }) {
                 {' · '}
                 {competition.shooting_range.name}
                 {' · '}
-                {competitionStatusLabels[competition.status]}
+                <CompetitionStatusBadge status={competition.status} />
                 {competition.archived_at && ' · archivée'}
               </span>
             </li>

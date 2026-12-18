@@ -2,6 +2,9 @@
 
 namespace App\Http\Resources;
 
+use App\Contracts\CompetitionHistoryInspector;
+use App\Contracts\CompetitionRegistrationInspector;
+use App\Enums\CompetitionStatus;
 use App\Models\Competition;
 use App\Services\Competition\CompetitionEditRules;
 use Illuminate\Http\Request;
@@ -35,6 +38,12 @@ class CompetitionResource extends JsonResource
                 'updated_at' => $this->updated_at->toIso8601String(),
                 'can_edit' => $rules->canEditDescriptive($this->resource),
                 'can_edit_planning' => $rules->canEditPlanning($this->resource),
+                'allowed_transitions' => array_map(fn ($status) => $status->value, $this->status->allowedTargets()),
+                'can_archive' => $this->status->isFinal() && $this->archived_at === null,
+                'can_unarchive' => $this->archived_at !== null,
+                'can_delete' => $this->status === CompetitionStatus::Draft
+                    && ! app(CompetitionRegistrationInspector::class)->hasRegistrations($this->resource)
+                    && ! app(CompetitionHistoryInspector::class)->hasHistory($this->resource),
             ]),
         ];
     }

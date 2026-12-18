@@ -4,13 +4,17 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Competition\CreateCompetition;
 use App\Actions\Competition\UpdateCompetition;
+use App\Enums\CompetitionStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Competition\ChangeCompetitionStatusRequest;
 use App\Http\Requests\Competition\CompetitionRequest;
 use App\Http\Requests\Competition\ListCompetitionsRequest;
 use App\Http\Resources\CompetitionResource;
 use App\Models\Competition;
+use App\Services\Competition\CompetitionLifecycle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 class CompetitionController extends Controller
@@ -53,5 +57,35 @@ class CompetitionController extends Controller
     public function update(CompetitionRequest $request, Competition $competition, UpdateCompetition $update): CompetitionResource
     {
         return new CompetitionResource($update($request->user(), $competition, $request->validated())->load(self::RELATIONS));
+    }
+
+    public function changeStatus(ChangeCompetitionStatusRequest $request, Competition $competition, CompetitionLifecycle $lifecycle): CompetitionResource
+    {
+        Gate::authorize('manageLifecycle', $competition);
+        $updated = $lifecycle->transition($request->user(), $competition, CompetitionStatus::from($request->validated('status')));
+
+        return new CompetitionResource($updated->load(self::RELATIONS));
+    }
+
+    public function archive(Competition $competition, CompetitionLifecycle $lifecycle): CompetitionResource
+    {
+        Gate::authorize('manageLifecycle', $competition);
+
+        return new CompetitionResource($lifecycle->archive(request()->user(), $competition)->load(self::RELATIONS));
+    }
+
+    public function unarchive(Competition $competition, CompetitionLifecycle $lifecycle): CompetitionResource
+    {
+        Gate::authorize('manageLifecycle', $competition);
+
+        return new CompetitionResource($lifecycle->unarchive(request()->user(), $competition)->load(self::RELATIONS));
+    }
+
+    public function destroy(Competition $competition, CompetitionLifecycle $lifecycle): Response
+    {
+        Gate::authorize('manageLifecycle', $competition);
+        $lifecycle->delete(request()->user(), $competition);
+
+        return response()->noContent();
     }
 }

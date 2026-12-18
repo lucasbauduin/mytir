@@ -45,4 +45,7 @@ export const emailTypeLabels: Record<string, string> = {
   SERIES_CANCELLED: 'Série annulée',
   COMPETITION_CANCELLED: 'Compétition annulée',
   COMPETITOR_DEACTIVATED: 'Compétiteur désactivé',
+  REMINDER_7_DAYS: 'Rappel à 7 jours',
+  REMINDER_48_HOURS: 'Rappel à 48 heures',
+  REMINDER_EVENING_BEFORE: 'Rappel la veille au soir',
 }

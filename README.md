@@ -93,7 +93,7 @@ Pour le développement hors conteneurs, il faut également PHP 8.4, Composer, No
    - Frontend : <http://localhost:5173> (appelle l'API via le proxy Vite sur `/api`).
    - MariaDB depuis l'hôte : `127.0.0.1:3307` (utilisateur et mot de passe de `.env`).
 
-Services : `backend` (Laravel, port 8000), `frontend` (Vite, port 5173), `mariadb` (MariaDB 12.3.4, volume `mariadb-data`). `queue-worker` (`php artisan queue:work`, traite les e-mails et jobs en file `database`) et `scheduler` (`php artisan schedule:work`). Les e-mails sont envoyés par le worker : sans lui ils restent `PENDING` dans le journal. Après modification du code PHP, redémarrer le worker (`docker compose restart queue-worker`).
+Services : `backend` (Laravel, port 8000), `frontend` (Vite, port 5173), `mariadb` (MariaDB 12.3.4, volume `mariadb-data`). `queue-worker` (`php artisan queue:work`, traite les e-mails et jobs en file `database`) et `scheduler` (`php artisan schedule:work`, exécute notamment `reminders:send` chaque minute pour les rappels). Les e-mails sont envoyés par le worker : sans lui ils restent `PENDING` dans le journal. Après modification du code PHP, redémarrer le worker (`docker compose restart queue-worker`).
 
 ## Configuration
 

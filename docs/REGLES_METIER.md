@@ -522,6 +522,17 @@ Rappels envoyés aux compétiteurs inscrits :
 
 Éviter les doublons en cas de réexécution des jobs.
 
+Décisions validées (Phase 8, lot D) — rappels automatiques :
+- Calcul à partir du début de chaque série (date + heure de début) en `Europe/Paris` : J-7 = 7 jours calendaires avant à la même heure locale ; H-48 = 48 heures écoulées avant ; veille au soir = 18:00 (heure locale) la veille. Les changements d'heure sont gérés (heure locale conservée pour J-7 et la veille ; 48 heures réelles pour H-48).
+- Destinataires : compétiteurs avec une inscription `CONFIRMED` à une série non annulée, d'une compétition `PUBLISHED`, `REGISTRATIONS_OPEN` ou `REGISTRATIONS_CLOSED`, et dont le compte est actif. Aucun rappel pour une inscription, une série ou une compétition annulée, terminée ou en brouillon, ni une fois la série commencée. Les inscriptions créées par la gestion sportive sont incluses.
+- Un message par destinataire, série et type : notification interne + e-mail (lien « Mes inscriptions »). Pas de préférences ni de désinscription en V1 ; pas d'audit par rappel (traçabilité par `reminder_deliveries` et `email_logs`).
+- Idempotence : contrainte unique `(destinataire, série, type)` ; un rejeu ou un rattrapage ne crée jamais de doublon, y compris après annulation puis réinscription à la même série.
+- Pas de rappel rétroactif : un rappel dont l'échéance précède la création de l'inscription n'est jamais envoyé (une inscription créée à J-5 reçoit H-48 et la veille, pas J-7).
+- Rattrapage : après une panne du scheduler, un rappel échu est envoyé tant que l'échéance date de moins de 6 heures (`REMINDERS_CATCH_UP_HOURS`) ; au-delà il est abandonné.
+- Une modification de série ne peut intervenir avec des inscriptions confirmées (§6.2) ; un changement de série annule l'ancienne inscription (plus de rappel) et la nouvelle suit son propre calendrier. Un rappel déjà envoyé n'est jamais renvoyé.
+- Un e-mail de rappel échoué ne peut être relancé que si l'inscription est toujours `CONFIRMED` (série et compétition non annulées, compte actif).
+- L'alerte de connexion inhabituelle reste hors Phase 8.
+
 Les e-mails utilisent une adresse générique MyTir pour From et Reply-To. Les modèles sont prédéfinis et non personnalisables.
 
 L'historique des e-mails présente destinataire, sujet, date/heure, type, statut, motif d'échec et tentatives. La gestion sportive peut relancer un e-mail échoué.

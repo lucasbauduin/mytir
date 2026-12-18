@@ -16,6 +16,9 @@ export function AppLayout() {
             {user ? `${user.first_name} ${user.last_name}` : 'Mon profil'}
           </Link>
           <NotificationBell />
+          <Link to="/tableau-de-bord" className="underline">
+            Mon tableau de bord
+          </Link>
           <Link to="/competitions" className="underline">
             Compétitions
           </Link>

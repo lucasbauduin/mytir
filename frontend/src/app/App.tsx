@@ -15,8 +15,9 @@ import { AuditLogsPage } from '@/pages/audit-logs-page'
 import { EmailLogsPage } from '@/pages/email-logs-page'
 import { EmailChangePage } from '@/pages/email-change-page'
 import { ForgotPasswordPage } from '@/pages/forgot-password-page'
-import { HomePage } from '@/pages/home-page'
+import { HomeEntry } from '@/pages/home-entry'
 import { InvitationPage } from '@/pages/invitation-page'
+import { DashboardPage } from '@/pages/dashboard-page'
 import { LoginHistoryPage } from '@/pages/login-history-page'
 import { LoginPage } from '@/pages/login-page'
 import { NewsDetailPage } from '@/pages/news-detail-page'
@@ -51,7 +52,8 @@ export default function App() {
               element={<AttendanceSheetPage />}
             />
             <Route element={<AppLayout />}>
-              <Route index element={<HomePage />} />
+              <Route index element={<HomeEntry />} />
+              <Route path="/tableau-de-bord" element={<DashboardPage />} />
               <Route path="/profil" element={<ProfilePage />} />
               <Route path="/sessions" element={<SessionsPage />} />
               <Route

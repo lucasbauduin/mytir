@@ -454,6 +454,11 @@ La gestion sportive modifie :
 
 La page de contact est accessible à tous et affiche l'e-mail du club avec lien `mailto:`.
 
+Décisions du lot C (Phase 3) :
+- Consultation et modification réservées à la gestion sportive (`GET`/`PATCH /api/v1/club-settings`) ; les compétiteurs n'y ont pas accès. Aucune exposition publique n'est faite en Phase 3 : l'endpoint public servant la page de contact (nom, e-mail) reste à définir dans la phase concernée.
+- Une seule ligne de paramètres, toujours présente (nom initial « Club de tir »). Seul le nom du club est obligatoire ; adresse, code postal, ville, e-mail de contact et téléphone sont facultatifs (e-mail validé s'il est renseigné, téléphone sans format imposé).
+- Chaque modification est auditée (`CLUB_SETTINGS_UPDATED`) avec les anciennes et nouvelles valeurs des seuls champs modifiés ; aucune entrée si rien ne change.
+
 L'adresse de contact du club n'est pas utilisée comme expéditeur des e-mails MyTir.
 
 ## 16. Journal d'audit

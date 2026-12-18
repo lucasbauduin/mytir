@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AccountActivationController;
 use App\Http\Controllers\Api\V1\AgeCategoryController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\ClubSettingController;
 use App\Http\Controllers\Api\V1\DisciplineController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\InvitationController;
@@ -86,5 +87,7 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
         Route::patch('/shooting-ranges/{shooting_range}', [ShootingRangeController::class, 'update'])->name('shooting-ranges.update');
         Route::post('/shooting-ranges/{shooting_range}/activate', [ShootingRangeController::class, 'activate'])->name('shooting-ranges.activate');
         Route::post('/shooting-ranges/{shooting_range}/deactivate', [ShootingRangeController::class, 'deactivate'])->name('shooting-ranges.deactivate');
+        Route::get('/club-settings', [ClubSettingController::class, 'show'])->name('club-settings.show');
+        Route::patch('/club-settings', [ClubSettingController::class, 'update'])->name('club-settings.update');
     });
 });

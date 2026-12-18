@@ -28,6 +28,9 @@ export function AppLayout() {
               <Link to="/stands" className="underline">
                 Stands
               </Link>
+              <Link to="/parametres-club" className="underline">
+                Paramètres du club
+              </Link>
               <Link to="/invitations" className="underline">
                 Inviter un utilisateur
               </Link>

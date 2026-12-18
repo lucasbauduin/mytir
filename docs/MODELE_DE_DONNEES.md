@@ -382,6 +382,13 @@ Champs :
 
 L'unicité de la ligne doit être garantie par une stratégie applicative et, si possible, une contrainte adaptée.
 
+Implémentation (Phase 3, lot C) :
+- `id` BIGINT UNSIGNED PK **sans AUTO_INCREMENT** (MariaDB l'interdit dans une clause `CHECK`) et contrainte `club_settings_single_row CHECK (id = 1)` : une seconde ligne est impossible en base.
+- Types : `club_name` VARCHAR(150) NOT NULL ; `address` VARCHAR(255), `postal_code` VARCHAR(20), `city` VARCHAR(120), `contact_email` VARCHAR(255), `phone` VARCHAR(30), tous NULL.
+- Valeur initiale insérée par la migration : `id = 1`, `club_name = 'Club de tir'`, autres champs vides (à renseigner par la gestion sportive). L'application recrée cette ligne si elle venait à manquer ; aucune route de création ni de suppression.
+- Accès applicatif : `ClubSetting::instance()` et le service `App\Services\Club\ClubSettings::current()` (mémorisé par requête), destiné à la Phase 8 (nom/signature des e-mails). L'e-mail de contact n'est pas un expéditeur.
+- L'identifiant d'audit (`entity_id`) est `'1'`.
+
 ### 3.17 `audit_logs`
 
 | Colonne | Type indicatif | Règle |

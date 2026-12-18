@@ -70,7 +70,7 @@ Contraintes :
 
 Ne jamais journaliser le token en clair. Définir une stratégie pour invalider les invitations précédentes lors d'une nouvelle invitation.
 
-État d'implémentation : la table est créée au lot A (clés étrangères `RESTRICT`, index `(user_id, accepted_at)`) ; sa logique (création, invalidation, acceptation) est livrée au lot B.
+État d'implémentation : la table est créée au lot A (clés étrangères `RESTRICT`, index `(user_id, accepted_at)`) ; la logique est livrée au lot B : `token_hash` est un SHA-256 (index unique) ; une nouvelle invitation met `expires_at` à l'instant présent sur les invitations non acceptées du compte (stratégie d'invalidation) ; `accepted_at` est renseigné à l'activation. Le lot B ajoute aussi la table `password_reset_tokens` (broker Laravel, jeton haché).
 
 ### 3.3 `sport_seasons`
 

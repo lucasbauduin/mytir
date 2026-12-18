@@ -11,4 +11,10 @@ class UserPolicy
     {
         return $actor->is($target) || $actor->isSportsManagement();
     }
+
+    /** Seule la gestion sportive invite (compétiteur ou autre gestionnaire). */
+    public function invite(User $actor): bool
+    {
+        return $actor->isSportsManagement();
+    }
 }

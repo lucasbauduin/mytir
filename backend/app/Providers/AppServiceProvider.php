@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -21,5 +24,15 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Password::defaults(fn () => Password::min(12));
+
+        RateLimiter::for('activation', fn (Request $request) => Limit::perMinute(
+            (int) config('account.throttle.activation_per_minute'),
+        )->by('activation:'.$request->ip()));
+
+        RateLimiter::for('password-reset', fn (Request $request) => [
+            Limit::perMinute((int) config('account.throttle.password_reset_per_minute'))->by('reset-ip:'.$request->ip()),
+            Limit::perMinute((int) config('account.throttle.password_reset_per_email_per_minute'))
+                ->by('reset-email:'.mb_strtolower(trim((string) $request->input('email')))),
+        ]);
     }
 }

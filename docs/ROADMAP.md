@@ -54,8 +54,8 @@ Décisions validées : l'annulation des inscriptions futures d'un compétiteur d
 - [x] Authentification Sanctum (lot A : cookies de session SPA, `/auth/login`, `/auth/logout`, `/me`).
 - [x] Rôles et Policies (lot A : enums, `UserPolicy`, middleware de rôle).
 - [x] Création du premier compte de gestion sportive par commande Artisan (lot A).
-- Invitations et activation.
-- Réinitialisation de mot de passe.
+- [x] Invitations et activation (lot B).
+- [x] Réinitialisation de mot de passe (lot B).
 - Profil personnel.
 - Validation de changement d'e-mail.
 - Gestion des comptes par gestion sportive.

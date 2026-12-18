@@ -25,16 +25,16 @@
 - Les décisions bloquantes pour les migrations sont résolues ; les points restés ouverts (non bloquants) sont listés en `MODELE_DE_DONNEES.md` §9.2.
 - Les versions sont compatibles et documentées ; leur verrouillage technique (lockfiles, `.nvmrc`, tag d'image) est réalisé en Phase 1.
 
-## Phase 1 — Initialisation
+## Phase 1 — Initialisation — TERMINÉE
 
 ### Travaux
-- Monorepo.
-- Docker Compose avec backend, frontend et MariaDB.
-- Initialisation Laravel.
-- Initialisation React/TypeScript/Vite.
-- Configuration lint, format, tests et build.
-- GitHub Actions.
-- README d'installation.
+- [x] Monorepo.
+- [x] Docker Compose avec backend, frontend et MariaDB.
+- [x] Initialisation Laravel.
+- [x] Initialisation React/TypeScript/Vite.
+- [x] Configuration lint, format, tests et build.
+- [x] GitHub Actions.
+- [x] README d'installation.
 
 ### Critères d'acceptation
 - Démarrage local documenté.

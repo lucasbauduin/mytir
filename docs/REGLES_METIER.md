@@ -64,6 +64,16 @@ Les entités créées par un gestionnaire gardent leur créateur historique.
 - Après récupération assistée, valider la nouvelle adresse, notifier l'ancienne si accessible et révoquer toutes les sessions actives.
 - Pas d'e-mail supplémentaire à chaque révocation de session.
 
+### 2.0 Mise en œuvre (Phase 2, lot A)
+
+- Mot de passe : minimum 12 caractères, aucune règle de complexité, hachage Laravel.
+- À la connexion, un compte inexistant, `INVITED`, `DISABLED` ou un mot de passe incorrect produisent la même réponse (« Identifiants incorrects. ») afin de ne pas révéler l'état d'un compte. Chaque tentative est journalisée.
+- Limitation progressive (paramètres de départ configurables dans `backend/config/auth_throttle.php`, non fixés par les décisions précédentes) : à partir de 5 échecs consécutifs pour un compte (20 pour une adresse IP), attente de 1, 5, 15 puis 30 minutes (plafond). Aucun blocage définitif ; les compteurs expirent après 24 h sans échec et un succès remet le compte à zéro.
+- La déconnexion après inactivité (30 min / 2 h) et le refus des comptes devenus non actifs sont appliqués côté serveur à chaque requête authentifiée.
+- Le premier gestionnaire est créé par la commande `mytir:create-first-manager` (décision validée).
+- Décision validée : l'annulation des inscriptions futures d'un compétiteur désactivé (§1.4, points 2 et 3) sera branchée en Phase 6 ; la Phase 2 fournit seulement un point d'extension appelé à la désactivation.
+- Décision validée : la récupération assistée de compte est hors Phase 2.
+
 ### 2.1 Journaux de connexion
 
 Enregistrer les connexions réussies et tentatives échouées, horodatage, IP, compte identifié si possible et user-agent.

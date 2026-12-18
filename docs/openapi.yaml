@@ -1,0 +1,165 @@
+openapi: 3.1.0
+info:
+  title: API MyTir
+  version: 0.2.0
+  description: |
+    API REST/JSON de MyTir (périmètre : Phase 2, lot A — authentification).
+    Authentification : Laravel Sanctum en cookies de session (SPA). Avant toute requête
+    d'écriture, appeler `GET /auth/csrf-cookie`, puis renvoyer le cookie `XSRF-TOKEN`
+    dans l'en-tête `X-XSRF-TOKEN`. Le cookie de session est `HttpOnly`.
+    Les erreurs de validation suivent le format Laravel (`message`, `errors`).
+servers:
+  - url: /api/v1
+tags:
+  - name: Santé
+  - name: Authentification
+paths:
+  /health:
+    get:
+      tags: [Santé]
+      summary: État de l'API et de la base de données
+      description: Public. Aucune permission requise.
+      responses:
+        '200':
+          description: API et base disponibles.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503':
+          description: Base de données indisponible.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+  /auth/csrf-cookie:
+    get:
+      tags: [Authentification]
+      summary: Initialise le cookie CSRF (XSRF-TOKEN)
+      description: Public. À appeler avant `POST /auth/login`.
+      responses:
+        '204':
+          description: Cookie `XSRF-TOKEN` défini.
+  /auth/login:
+    post:
+      tags: [Authentification]
+      summary: Ouvre une session
+      description: |
+        Public. Seul un compte `ACTIVE` peut se connecter. Un compte inexistant, invité,
+        désactivé ou un mot de passe incorrect produisent la même réponse 422.
+        Tentatives limitées progressivement par compte et par adresse IP (429 avec
+        `Retry-After`), sans blocage définitif. Chaque tentative est consignée dans `login_logs`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Session ouverte ; le cookie de session est défini.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserResponse' }
+        '419':
+          description: Jeton CSRF absent ou invalide.
+        '422':
+          description: Identifiants incorrects (message générique) ou payload invalide.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationError' }
+        '429':
+          description: Trop de tentatives ; attendre `retry_after` secondes.
+          headers:
+            Retry-After:
+              schema: { type: integer }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ThrottleError' }
+  /auth/logout:
+    post:
+      tags: [Authentification]
+      summary: Ferme la session courante
+      description: Authentifié (tout rôle). Invalide la session côté serveur.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204':
+          description: Session fermée.
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+  /me:
+    get:
+      tags: [Authentification]
+      summary: Utilisateur connecté
+      description: |
+        Authentifié (tout rôle) ; renvoie uniquement les données de l'utilisateur authentifié.
+        Déconnexion après inactivité : 30 minutes (SPORTS_MANAGEMENT), 2 heures (COMPETITOR) ;
+        un compte désactivé perd sa session.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Utilisateur courant.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserResponse' }
+        '401':
+          description: Non authentifié, session expirée ou compte non actif.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: mytir-session
+  schemas:
+    Health:
+      type: object
+      required: [status, database]
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        database: { type: string, enum: [up, down] }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, maxLength: 255 }
+    User:
+      type: object
+      required: [id, first_name, last_name, email, role, status]
+      properties:
+        id: { type: string, format: uuid, description: UUID v7 public }
+        first_name: { type: string }
+        last_name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: [string, 'null'] }
+        license_number: { type: [string, 'null'] }
+        birth_date: { type: [string, 'null'], format: date }
+        sex: { type: [string, 'null'], enum: [M, F, null] }
+        role: { type: string, enum: [SPORTS_MANAGEMENT, COMPETITOR] }
+        status: { type: string, enum: [INVITED, ACTIVE, DISABLED] }
+    UserResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/User' }
+    Message:
+      type: object
+      properties:
+        message: { type: string }
+    ValidationError:
+      type: object
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+    ThrottleError:
+      type: object
+      properties:
+        message: { type: string }
+        retry_after: { type: integer, description: Secondes avant la prochaine tentative }

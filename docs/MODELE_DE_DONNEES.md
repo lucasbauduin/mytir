@@ -38,7 +38,7 @@ Les colonnes `created_at` et `updated_at` sont omises ci-dessous lorsqu'elles so
 | uuid | CHAR(36) UNIQUE | UUID v7 |
 | last_name | VARCHAR(120) | Obligatoire |
 | first_name | VARCHAR(120) | Obligatoire |
-| email | VARCHAR(254) | Obligatoire, unique |
+| email | VARCHAR(254) | Obligatoire, unique (normalisé en minuscules et sans espaces à l'écriture) |
 | password | VARCHAR(255) NULL | NULL avant activation |
 | phone | VARCHAR(40) NULL | Facultatif |
 | license_number | VARCHAR(60) NULL | Licence FFTir : obligatoire pour un `COMPETITOR`, facultative pour `SPORTS_MANAGEMENT` |
@@ -69,6 +69,8 @@ Contraintes :
 | created_at / updated_at | TIMESTAMP | |
 
 Ne jamais journaliser le token en clair. Définir une stratégie pour invalider les invitations précédentes lors d'une nouvelle invitation.
+
+État d'implémentation : la table est créée au lot A (clés étrangères `RESTRICT`, index `(user_id, accepted_at)`) ; sa logique (création, invalidation, acceptation) est livrée au lot B.
 
 ### 3.3 `sport_seasons`
 
@@ -342,6 +344,8 @@ Une ligne par tentative, y compris les relances manuelles. Index `(email_log_id,
 
 La table Laravel `sessions` (§4) stocke pour chaque session : user-agent brut, adresse IP et dernière activité. Aucune empreinte d'appareil n'est calculée ni stockée. Le libellé lisible (navigateur / système) est calculé à l'affichage à partir du user-agent brut. La session est révocable côté serveur et n'est visible que de son propriétaire.
 
+Implémentation (lot A) : driver de session `database` ; la table `sessions` ajoute à la table Laravel standard une clé étrangère nommée `sessions_user_id_foreign` vers `users` (`RESTRICT`). Les colonnes `ip_address`, `user_agent` et `last_activity` sont fournies par Laravel. L'inactivité (30 min gestion sportive, 2 h compétiteur) est appliquée par middleware.
+
 ### 3.16 `club_settings`
 
 Une seule ligne de paramètres est prévue.
@@ -395,7 +399,9 @@ Pour préserver les références après désactivation d'un utilisateur, conserv
 | event_type | VARCHAR(30) | Succès/échec |
 | created_at | TIMESTAMP | |
 
-Conservation : 12 mois, puis purge planifiée.
+Conservation : 12 mois, puis purge planifiée (la purge planifiée n'est pas encore implémentée ; à livrer avec les tâches planifiées).
+
+Valeurs de `event_type` implémentées (lot A) : `SUCCESS`, `FAILURE`. Une tentative refusée par la limitation est consignée en `FAILURE`. Le motif détaillé d'échec (mauvais mot de passe, compte invité, désactivé) n'est pas stocké : la documentation ne prévoit pas de colonne dédiée.
 
 Limiter les accès à cette table. Chaque utilisateur ne voit que ses propres événements. La gestion sportive peut consulter les journaux nécessaires à la sécurité.
 
@@ -504,6 +510,10 @@ MariaDB ne fournit pas de contrainte d'exclusion temporelle générale équivale
 7. Détection de connexion inhabituelle reportée à la Phase 8 ; en Phase 2 seul `login_logs` est implémenté.
 8. Tentatives d'e-mail : table `email_attempts` liée à `email_logs`, une ligne par tentative (§3.15.1).
 9. Catégorie FFTir en V1 : calcul et paramétrage côté gestion sportive, affichage dans le profil du compétiteur ; ni filtre ni export par catégorie.
+
+10. Phase 2 (lot A) : le premier compte `SPORTS_MANAGEMENT` est créé par la commande Artisan `mytir:create-first-manager`, à exécuter une seule fois (mot de passe saisi de manière masquée, jamais en option ni par défaut ; refus si un compte de gestion sportive existe déjà, quel que soit son statut).
+11. Phase 2 : l'annulation des inscriptions futures d'un compétiteur désactivé est branchée en Phase 6 (table `registrations` absente) ; la Phase 2 pose uniquement un point d'extension appelé à la désactivation.
+12. Phase 2 : la récupération assistée de compte est hors Phase 2.
 
 ### 9.2 Points restés ouverts
 

@@ -44,6 +44,20 @@ expect()->extend('toBeOne', function () {
 |
 */
 
+/** Impose l'identifiant de la session de la prochaine requête (cookie chiffré) et son contenu. */
+function useSession(string $id, array $data = []): void
+{
+    $store = app('session.store');
+    $store->setId($id);
+    $store->start();
+    foreach ($data as $key => $value) {
+        $store->put($key, $value);
+    }
+    $store->save();
+
+    test()->withCredentials()->withCookie(config('session.cookie'), $id);
+}
+
 function something()
 {
     // ..

@@ -17,4 +17,10 @@ class UserPolicy
     {
         return $actor->isSportsManagement();
     }
+
+    /** Chacun modifie uniquement son propre profil. */
+    public function update(User $actor, User $target): bool
+    {
+        return $actor->is($target);
+    }
 }

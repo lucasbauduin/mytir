@@ -4,11 +4,15 @@ import { AppProviders } from '@/app/providers'
 import { ProtectedRoute } from '@/features/auth/protected-route'
 import { AppLayout } from '@/layouts/app-layout'
 import { ActivationPage } from '@/pages/activation-page'
+import { EmailChangePage } from '@/pages/email-change-page'
 import { ForgotPasswordPage } from '@/pages/forgot-password-page'
 import { HomePage } from '@/pages/home-page'
 import { InvitationPage } from '@/pages/invitation-page'
+import { LoginHistoryPage } from '@/pages/login-history-page'
 import { LoginPage } from '@/pages/login-page'
+import { ProfilePage } from '@/pages/profile-page'
 import { ResetPasswordPage } from '@/pages/reset-password-page'
+import { SessionsPage } from '@/pages/sessions-page'
 
 export default function App() {
   return (
@@ -19,9 +23,16 @@ export default function App() {
           <Route path="/activation" element={<ActivationPage />} />
           <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
           <Route path="/reinitialisation" element={<ResetPasswordPage />} />
+          <Route path="/changement-email" element={<EmailChangePage />} />
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
               <Route index element={<HomePage />} />
+              <Route path="/profil" element={<ProfilePage />} />
+              <Route path="/sessions" element={<SessionsPage />} />
+              <Route
+                path="/historique-connexions"
+                element={<LoginHistoryPage />}
+              />
               <Route path="/invitations" element={<InvitationPage />} />
             </Route>
           </Route>

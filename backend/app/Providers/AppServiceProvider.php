@@ -29,6 +29,10 @@ class AppServiceProvider extends ServiceProvider
             (int) config('account.throttle.activation_per_minute'),
         )->by('activation:'.$request->ip()));
 
+        RateLimiter::for('email-change-confirm', fn (Request $request) => Limit::perMinute(
+            (int) config('account.throttle.email_change_confirm_per_minute'),
+        )->by('email-change:'.$request->ip()));
+
         RateLimiter::for('password-reset', fn (Request $request) => [
             Limit::perMinute((int) config('account.throttle.password_reset_per_minute'))->by('reset-ip:'.$request->ip()),
             Limit::perMinute((int) config('account.throttle.password_reset_per_email_per_minute'))

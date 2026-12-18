@@ -3,6 +3,9 @@
 use App\Mail\InvitationMail;
 use App\Mail\PasswordResetMail;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
 
 it('renders the predefined French invitation and reset emails with their link', function () {
     $user = new User(['first_name' => 'Alice', 'email' => 'alice@example.test']);

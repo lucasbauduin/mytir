@@ -37,6 +37,7 @@ class CancelFutureRegistrations implements CompetitorDeactivationHandler
             $this->cancellation->cancel(
                 $registration, $actor, RegistrationCancellationReason::ManagementRequest, null,
                 'Annulation d\'une inscription future du fait de la désactivation du compétiteur.',
+                automatic: true,
             );
         }
 

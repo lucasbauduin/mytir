@@ -22,6 +22,9 @@ export function AppLayout() {
           <Link to="/actualites" className="underline">
             Actualités
           </Link>
+          <Link to="/mon-historique" className="underline">
+            Mon historique
+          </Link>
           {user?.role === 'COMPETITOR' && (
             <Link to="/mes-inscriptions" className="underline">
               Mes inscriptions

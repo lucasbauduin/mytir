@@ -92,6 +92,7 @@ class RegisterToSeries
                     'competitor_id' => $user->uuid, 'series_id' => $series->uuid, 'competition_id' => $competition->uuid,
                     'status' => RegistrationStatus::Confirmed->value, 'created_by' => $actor->uuid,
                 ],
+                $user,
             );
             if ($corrected) {
                 $this->correction->audit($actor, $registration, $competition, 'CREATE', $justification, ['competitor_id' => $user->uuid, 'series_id' => $series->uuid]);

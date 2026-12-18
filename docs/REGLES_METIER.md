@@ -604,6 +604,13 @@ Le compétiteur voit une rubrique personnelle distincte du journal d'audit compl
 
 Afficher date et heure, ainsi que l'origine de l'action (compétiteur, gestion sportive ou système). Ne pas exposer inutilement l'identité d'un gestionnaire ni des informations concernant d'autres compétiteurs.
 
+Décisions du lot B (Phase 9) :
+- Tout compte actif consulte `GET /api/v1/me/history` ; seules les entrées dont il est le sujet (`audit_logs.subject_user_id`) et d'une action retenue sont renvoyées : inscription confirmée (il n'existe pas d'état d'attente, la confirmation est la création), changement de série, annulation, résultat saisi, résultat corrigé.
+- Sont exclus : changements de présence (décision Phase 7), corrections exceptionnelles après clôture (l'action de base est déjà affichée ; la justification reste interne), comptes, profil et tout autre événement.
+- Origine affichée : « Vous » (action du compétiteur), « Gestion sportive » (sans nom ni identité du gestionnaire) ou « Système » (annulations automatiques : série ou compétition annulée, désactivation du compte).
+- Affichage : type lisible, compétition, discipline, date et horaires de la série, motif d'une annulation, score pour un résultat (nouveau score seul) ; date et heure en Europe/Paris ; tri décroissant, pagination, filtre par période (dates inclusives). Aucune ancienne/nouvelle valeur brute ni identifiant interne ; série ou compétition introuvable : champs vides.
+- Les entrées antérieures sont rattachées par migration quand le compétiteur est identifiable, sinon elles restent hors de l'historique personnel.
+
 Export PDF de l'intégralité de l'historique, comprenant nom, prénom, licence FFTir, période couverte, date/heure de génération et chronologie.
 
 ## 14. Statistiques

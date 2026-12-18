@@ -22,6 +22,7 @@ import { LoginPage } from '@/pages/login-page'
 import { NewsDetailPage } from '@/pages/news-detail-page'
 import { NewsPage } from '@/pages/news-page'
 import { NotificationsPage } from '@/pages/notifications-page'
+import { MyHistoryPage } from '@/pages/my-history-page'
 import { MyRegistrationsPage } from '@/pages/my-registrations-page'
 import { RegistrationsPage } from '@/pages/registrations-page'
 import { ProfilePage } from '@/pages/profile-page'
@@ -72,6 +73,7 @@ export default function App() {
                 path="/mes-inscriptions"
                 element={<MyRegistrationsPage />}
               />
+              <Route path="/mon-historique" element={<MyHistoryPage />} />
               <Route path="/inscriptions" element={<RegistrationsPage />} />
               <Route path="/saisons" element={<SeasonsPage />} />
               <Route path="/saisons/:id" element={<SeasonDetailPage />} />

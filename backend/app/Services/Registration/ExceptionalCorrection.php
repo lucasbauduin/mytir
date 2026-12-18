@@ -53,6 +53,7 @@ class ExceptionalCorrection
             'Correction exceptionnelle d\'une inscription après la clôture des inscriptions.',
             null,
             ['operation' => $operation, 'justification' => $justification, 'competition_id' => $competition->uuid, ...$details],
+            $registration->user,
         );
     }
 }

@@ -11,12 +11,14 @@ import { CompetitionsPage } from '@/pages/competitions-page'
 import { ClubSettingsPage } from '@/pages/club-settings-page'
 import { DisciplinesPage } from '@/pages/disciplines-page'
 import { AgeCategoriesPage } from '@/pages/age-categories-page'
+import { EmailLogsPage } from '@/pages/email-logs-page'
 import { EmailChangePage } from '@/pages/email-change-page'
 import { ForgotPasswordPage } from '@/pages/forgot-password-page'
 import { HomePage } from '@/pages/home-page'
 import { InvitationPage } from '@/pages/invitation-page'
 import { LoginHistoryPage } from '@/pages/login-history-page'
 import { LoginPage } from '@/pages/login-page'
+import { NotificationsPage } from '@/pages/notifications-page'
 import { MyRegistrationsPage } from '@/pages/my-registrations-page'
 import { RegistrationsPage } from '@/pages/registrations-page'
 import { ProfilePage } from '@/pages/profile-page'
@@ -74,6 +76,8 @@ export default function App() {
               <Route path="/disciplines" element={<DisciplinesPage />} />
               <Route path="/stands" element={<ShootingRangesPage />} />
               <Route path="/parametres-club" element={<ClubSettingsPage />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/journal-emails" element={<EmailLogsPage />} />
             </Route>
           </Route>
         </Routes>

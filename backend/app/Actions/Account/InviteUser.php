@@ -77,13 +77,13 @@ class InviteUser
                     ],
                 ]);
 
+                $this->mails->invitation($invitation, $user, $token);
+
                 return [$user, $invitation];
             });
         } catch (UniqueConstraintViolationException) {
             throw $this->emailTaken();
         }
-
-        $this->mails->invitation($invitation->id, $token);
 
         return $user;
     }

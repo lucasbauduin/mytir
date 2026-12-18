@@ -7,11 +7,13 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ClubSettingController;
 use App\Http\Controllers\Api\V1\CompetitionController;
 use App\Http\Controllers\Api\V1\DisciplineController;
+use App\Http\Controllers\Api\V1\EmailLogController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\LoginHistoryController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MeSessionController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\ProfileSecurityController;
 use App\Http\Controllers\Api\V1\RegistrationController;
@@ -55,6 +57,9 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
         ->middleware('reauth')->name('me.sessions.destroy-others');
     Route::delete('/me/sessions/{session}', [MeSessionController::class, 'destroy'])->name('me.sessions.destroy');
     Route::get('/me/login-history', LoginHistoryController::class)->name('me.login-history');
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
     Route::post('/invitations', [InvitationController::class, 'store'])
         ->middleware('role:SPORTS_MANAGEMENT')->name('invitations.store');
 
@@ -121,6 +126,9 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
         Route::patch('/shooting-ranges/{shooting_range}', [ShootingRangeController::class, 'update'])->name('shooting-ranges.update');
         Route::post('/shooting-ranges/{shooting_range}/activate', [ShootingRangeController::class, 'activate'])->name('shooting-ranges.activate');
         Route::post('/shooting-ranges/{shooting_range}/deactivate', [ShootingRangeController::class, 'deactivate'])->name('shooting-ranges.deactivate');
+        Route::get('/email-logs', [EmailLogController::class, 'index'])->name('email-logs.index');
+        Route::get('/email-logs/{email_log}', [EmailLogController::class, 'show'])->name('email-logs.show');
+        Route::post('/email-logs/{email_log}/retry', [EmailLogController::class, 'retry'])->name('email-logs.retry');
         Route::get('/club-settings', [ClubSettingController::class, 'show'])->name('club-settings.show');
         Route::patch('/club-settings', [ClubSettingController::class, 'update'])->name('club-settings.update');
     });

@@ -166,6 +166,8 @@ Découpage en deux lots. **Lot A (présences et émargement) : réalisé** — l
 
 ## Phase 8 — Communication et actualités
 
+Découpage en 4 lots. **Lot A (infrastructure e-mail et notifications internes) : réalisé** — `email_logs`/`email_attempts`, `DeliverEmail`, relance manuelle, journal des e-mails, notifications internes (cloche et page), services `queue-worker` et `scheduler`, migration des e-mails existants. Lot B : actualités. Lot C : e-mails et notifications métier. Lot D : rappels.
+
 ### Travaux
 - Notifications internes.
 - E-mails.

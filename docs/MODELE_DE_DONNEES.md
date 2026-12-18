@@ -350,12 +350,15 @@ Chaque notification doit permettre :
 
 L'utilisateur ne peut consulter que ses propres notifications.
 
+Décision d'implémentation (Phase 8, lot A) : table Laravel standard (`id` CHAR(36), `type`, `notifiable_type`/`notifiable_id`, `data` JSON, `read_at`, `created_at`, `updated_at`). `data` contient `type`, `title`, `message` (français) et `link` optionnel. Pas de purge automatique.
+
 ### 3.15 `email_logs`
 
 | Colonne | Type indicatif | Règle |
 |---|---|---|
 | id | BIGINT UNSIGNED PK | |
 | uuid | CHAR(36) UNIQUE | |
+| user_id | BIGINT UNSIGNED NULL FK users | Compte destinataire s'il existe ; `RESTRICT` (ajout du lot A, à valider) |
 | recipient | VARCHAR(254) | Destinataire |
 | subject | VARCHAR(255) | Sujet |
 | type | VARCHAR(100) | Type d'e-mail |

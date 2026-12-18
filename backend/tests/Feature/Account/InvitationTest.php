@@ -1,12 +1,14 @@
 <?php
 
 use App\Enums\UserStatus;
-use App\Jobs\SendInvitationEmail;
+use App\Jobs\DeliverEmail;
 use App\Mail\InvitationMail;
 use App\Models\AuditLog;
+use App\Models\EmailLog;
 use App\Models\User;
 use App\Models\UserInvitation;
 use App\Services\Account\InvitationToken;
+use App\Services\Mail\EmailDelivery;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
@@ -141,23 +143,38 @@ it('queues the invitation job with an encrypted payload and skips stale invitati
     Queue::fake();
     $this->actingAs(User::factory()->manager()->create())->postJson('/api/v1/invitations', competitorPayload())->assertCreated();
 
-    Queue::assertPushed(SendInvitationEmail::class, fn ($job) => $job instanceof ShouldBeEncrypted);
+    Queue::assertPushed(DeliverEmail::class, fn ($job) => $job instanceof ShouldBeEncrypted);
+
+    $payload = ['invitation_id' => UserInvitation::first()->id, 'token' => 'x'];
+    $log = EmailLog::first();
 
     Mail::fake();
-    $invitation = UserInvitation::first();
-    $invitation->update(['expires_at' => now()->subMinute()]);
-    (new SendInvitationEmail($invitation->id, 'x'))->handle();
+    UserInvitation::first()->update(['expires_at' => now()->subMinute()]);
+    (new DeliverEmail($log->id, $payload))->handle(app(EmailDelivery::class));
     Mail::assertNothingSent();
+    expect($log->refresh()->status->value)->toBe('FAILED');
 
-    $invitation->update(['expires_at' => now()->addDay()]);
-    (new SendInvitationEmail($invitation->id, 'x'))->handle();
+    UserInvitation::first()->update(['expires_at' => now()->addDay()]);
+    $log->update(['status' => 'PENDING']);
+    (new DeliverEmail($log->id, $payload))->handle(app(EmailDelivery::class));
     Mail::assertSent(InvitationMail::class, 1);
 });
 
-it('survives a mail transport failure thrown by the job', function () {
-    Mail::shouldReceive('to')->andThrow(new RuntimeException('smtp down'));
+it('survives a mail transport failure and traces the failed attempt', function () {
+    config(['queue.default' => 'database']);
     $this->actingAs(User::factory()->manager()->create())
         ->postJson('/api/v1/invitations', competitorPayload())->assertCreated();
 
     expect(UserInvitation::count())->toBe(1)->and(User::where('email', 'alice@example.test')->exists())->toBeTrue();
+
+    $log = EmailLog::first();
+    expect($log->status->value)->toBe('PENDING')->and($log->attempt_count)->toBe(0);
+
+    Mail::shouldReceive('to')->andThrow(new RuntimeException('smtp down'));
+    $job = new DeliverEmail($log->id, ['invitation_id' => UserInvitation::first()->id, 'token' => 'x']);
+    expect(fn () => $job->handle(app(EmailDelivery::class)))->toThrow(RuntimeException::class);
+
+    $log->refresh();
+    expect($log->attempt_count)->toBe(1)->and($log->attempts)->toHaveCount(1)
+        ->and($log->attempts[0]->failure_reason)->toContain('smtp down');
 });

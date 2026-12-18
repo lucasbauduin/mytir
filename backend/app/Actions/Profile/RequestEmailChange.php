@@ -49,7 +49,7 @@ class RequestEmailChange
                 'new_values' => ['pending_email' => $newEmail],
             ]);
 
-            $this->mails->emailChange($request->id, $token);
+            $this->mails->emailChange($request, $user, $token);
         });
     }
 }

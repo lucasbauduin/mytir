@@ -517,6 +517,12 @@ Les e-mails utilisent une adresse générique MyTir pour From et Reply-To. Les m
 
 L'historique des e-mails présente destinataire, sujet, date/heure, type, statut, motif d'échec et tentatives. La gestion sportive peut relancer un e-mail échoué.
 
+Décisions validées (Phase 8, lot A) :
+- Chaque tentative d'envoi est tracée ; 3 tentatives automatiques (reprises à 1 min puis 5 min). Un échec d'e-mail n'annule jamais l'opération métier.
+- Seul un e-mail `FAILED` peut être relancé ; la relance ajoute une tentative au même enregistrement, est auditée, et pour les e-mails à jeton régénère un nouveau jeton (l'ancien est invalidé). Aucun secret n'est stocké dans le journal.
+- Une notification n'est visible que par son destinataire (y compris pour la gestion sportive) ; elle devient lue uniquement à sa consultation explicite.
+- Pas de préférences de notification ni de désinscription en V1 ; pas de purge automatique des notifications. L'alerte de connexion inhabituelle reste hors lot A (règles non définies).
+
 ## 11. Tableaux de bord
 
 Gestion sportive :

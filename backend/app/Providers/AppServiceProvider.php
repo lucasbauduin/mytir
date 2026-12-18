@@ -20,9 +20,9 @@ use App\Services\CompetitorDeactivationHooks;
 use App\Services\Registration\CancelFutureRegistrations;
 use App\Services\Registration\CancelSeriesRegistrations;
 use App\Services\Registration\EloquentRegistrationResultInspector;
-use App\Services\Registration\NoRegistrationCancelledHandler;
-use App\Services\Registration\NoRegistrationCreatedHandler;
-use App\Services\Registration\NoRegistrationSeriesChangedHandler;
+use App\Services\Registration\NotifyRegistrationCancelled;
+use App\Services\Registration\NotifyRegistrationCreated;
+use App\Services\Registration\NotifyRegistrationSeriesChanged;
 use App\Services\Registration\RegistrationInspector;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -39,14 +39,14 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(ClubSettings::class);
         $this->app->bind(CompetitionRegistrationInspector::class, RegistrationInspector::class);
-        $this->app->bind(RegistrationCreatedHandler::class, NoRegistrationCreatedHandler::class);
+        $this->app->bind(RegistrationCreatedHandler::class, NotifyRegistrationCreated::class);
         $this->app->bind(SeriesRegistrationInspector::class, RegistrationInspector::class);
         $this->app->bind(CompetitionCancellationHandler::class, CancelCompetitionSeries::class);
         $this->app->bind(CompetitionCompletionInspector::class, CompetitionCompletionRules::class);
         $this->app->bind(CompetitionHistoryInspector::class, CompetitionSeriesHistoryInspector::class);
         $this->app->bind(SeriesCancellationHandler::class, CancelSeriesRegistrations::class);
-        $this->app->bind(RegistrationCancelledHandler::class, NoRegistrationCancelledHandler::class);
-        $this->app->bind(RegistrationSeriesChangedHandler::class, NoRegistrationSeriesChangedHandler::class);
+        $this->app->bind(RegistrationCancelledHandler::class, NotifyRegistrationCancelled::class);
+        $this->app->bind(RegistrationSeriesChangedHandler::class, NotifyRegistrationSeriesChanged::class);
         $this->app->bind(RegistrationResultInspector::class, EloquentRegistrationResultInspector::class);
         $this->app->tag(CancelFutureRegistrations::class, CompetitorDeactivationHooks::TAG);
     }

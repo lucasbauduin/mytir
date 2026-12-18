@@ -361,6 +361,10 @@ Décision d'implémentation (Phase 8, lot A) : table Laravel standard (`id` CHAR
 | uuid | CHAR(36) UNIQUE | |
 | user_id | BIGINT UNSIGNED NULL FK users | Compte destinataire s'il existe ; `RESTRICT` (ajout du lot A, à valider) |
 | news_id | BIGINT UNSIGNED NULL FK news | Actualité annoncée (type `NEWS_ANNOUNCEMENT`) ; `RESTRICT` ; permet la relance sans stocker de charge utile (lot B) |
+| registration_id | BIGINT UNSIGNED NULL FK registrations | Inscription concernée (e-mails métier) ; `RESTRICT` (lot C) |
+| competition_id | BIGINT UNSIGNED NULL FK competitions | Compétition concernée (e-mails métier) ; `RESTRICT` (lot C) |
+| subject_user_id | BIGINT UNSIGNED NULL FK users | Compte concerné, ex. compétiteur désactivé ; `RESTRICT` (lot C) |
+| cancelled_count | UNSIGNED INT NULL | Inscriptions annulées (désactivation) ; permet la relance sans charge utile (lot C) |
 | recipient | VARCHAR(254) | Destinataire |
 | subject | VARCHAR(255) | Sujet |
 | type | VARCHAR(100) | Type d'e-mail |

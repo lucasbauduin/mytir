@@ -37,4 +37,11 @@ export const emailTypeLabels: Record<string, string> = {
   EMAIL_CHANGE_CONFIRMATION: "Confirmation de changement d'e-mail",
   EMAIL_CHANGED_NOTICE: "Avis de changement d'e-mail",
   NEWS_ANNOUNCEMENT: 'Annonce d’actualité',
+  REGISTRATION_CREATED_BY_MANAGEMENT: 'Inscription créée par la gestion sportive',
+  REGISTRATION_CANCELLED_BY_COMPETITOR: 'Annulation par le compétiteur',
+  REGISTRATION_CANCELLED_BY_MANAGEMENT: 'Annulation par la gestion sportive',
+  REGISTRATION_SERIES_CHANGED: 'Changement de série',
+  SERIES_CANCELLED: 'Série annulée',
+  COMPETITION_CANCELLED: 'Compétition annulée',
+  COMPETITOR_DEACTIVATED: 'Compétiteur désactivé',
 }

@@ -3,7 +3,6 @@
 namespace App\Actions\Registration;
 
 use App\Contracts\RegistrationCreatedHandler;
-use App\Enums\CompetitionStatus;
 use App\Enums\RegistrationStatus;
 use App\Enums\Role;
 use App\Exceptions\DomainRuleException;
@@ -12,13 +11,14 @@ use App\Models\Registration;
 use App\Models\Series;
 use App\Models\User;
 use App\Services\Audit\AuditTrail;
+use App\Services\Registration\ExceptionalCorrection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /** Inscription à une série, REGLES_METIER §7.1, §7.2 et §7.6. */
 class RegisterToSeries
 {
-    public function __construct(private readonly AuditTrail $audit, private readonly RegistrationCreatedHandler $created) {}
+    public function __construct(private readonly AuditTrail $audit, private readonly RegistrationCreatedHandler $created, private readonly ExceptionalCorrection $correction) {}
 
     /**
      * Ordre de verrouillage stable : compétition, série, compétiteur. Le verrou de série protège la capacité,
@@ -27,13 +27,13 @@ class RegisterToSeries
      *
      * @throws DomainRuleException
      */
-    public function __invoke(User $actor, Series $target, User $competitor): Registration
+    public function __invoke(User $actor, Series $target, User $competitor, ?string $justification = null): Registration
     {
         // Aucune lecture non verrouillante avant les verrous : sous REPEATABLE READ, le snapshot est pris à la
         // première lecture simple et les comptages ne verraient pas les inscriptions validées pendant l'attente.
         $competitionId = $target->competitionDiscipline->competition_id;
 
-        $registration = DB::transaction(function () use ($actor, $target, $competitor, $competitionId) {
+        $registration = DB::transaction(function () use ($actor, $target, $competitor, $competitionId, $justification) {
             $competition = Competition::query()->whereKey($competitionId)->lockForUpdate()->firstOrFail();
             $series = Series::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
             $user = User::query()->whereKey($competitor->id)->lockForUpdate()->firstOrFail();
@@ -44,9 +44,7 @@ class RegisterToSeries
             if (! $user->isActive()) {
                 throw new DomainRuleException('Le compétiteur doit avoir un compte actif.', 'REGISTRATION_COMPETITOR_INACTIVE');
             }
-            if ($competition->status !== CompetitionStatus::RegistrationsOpen) {
-                throw new DomainRuleException('Les inscriptions ne sont pas ouvertes pour cette compétition.', 'REGISTRATION_NOT_OPEN');
-            }
+            $corrected = $this->correction->resolve($competition, $actor, $justification);
             if ($series->is_cancelled) {
                 throw new DomainRuleException('Cette série est annulée.', 'REGISTRATION_SERIES_CANCELLED');
             }
@@ -95,6 +93,9 @@ class RegisterToSeries
                     'status' => RegistrationStatus::Confirmed->value, 'created_by' => $actor->uuid,
                 ],
             );
+            if ($corrected) {
+                $this->correction->audit($actor, $registration, $competition, 'CREATE', $justification, ['competitor_id' => $user->uuid, 'series_id' => $series->uuid]);
+            }
 
             return $registration;
         });

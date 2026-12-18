@@ -73,6 +73,7 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
     Route::get('/me/registrations', [RegistrationController::class, 'mine'])->name('me.registrations');
     Route::get('/me/registrations/history', [RegistrationController::class, 'myHistory'])->name('me.registrations.history');
     Route::get('/registrations', [RegistrationController::class, 'index'])->name('registrations.index');
+    Route::post('/registrations/{registration}/change', [RegistrationController::class, 'change'])->name('registrations.change');
     Route::post('/registrations/{registration}/cancel', [RegistrationController::class, 'cancel'])->name('registrations.cancel');
     Route::middleware('role:SPORTS_MANAGEMENT')->group(function () {
         Route::post('/competitions/{competition}/series', [SeriesController::class, 'store'])->name('series.store');

@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { ChangeRegistration } from '@/features/registrations/change-registration'
 import { CancelRegistration } from '@/features/registrations/cancel-registration'
 import { MyRegistrationHistory } from '@/features/registrations/registration-history'
 import { RegisterControl } from '@/features/registrations/register-control'
@@ -113,6 +114,7 @@ describe('annulation et historique', () => {
               cancellation_reason: 'SERIES_CANCELLED',
               series: {
                 id: 's1',
+                competition_id: 'c1',
                 date: '2027-03-06',
                 start_time: '09:00',
                 end_time: '10:00',
@@ -142,5 +144,117 @@ describe('annulation et historique', () => {
     renderWith(<MyRegistrationHistory />)
     expect(await screen.findByText(/Série annulée/)).toBeInTheDocument()
     expect(screen.getByText(/Système/)).toBeInTheDocument()
+  })
+})
+
+describe('changement de série et correction exceptionnelle', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const seriesList = {
+    data: [
+      {
+        id: 's1',
+        competition_id: 'c1',
+        date: '2027-03-06',
+        start_time: '09:00',
+        end_time: '10:00',
+        capacity: 2,
+        is_cancelled: false,
+        discipline: { id: 'd1', name: 'Pistolet' },
+      },
+      {
+        id: 's2',
+        competition_id: 'c1',
+        date: '2027-03-06',
+        start_time: '11:00',
+        end_time: '12:00',
+        capacity: 2,
+        is_cancelled: false,
+        discipline: { id: 'd1', name: 'Pistolet' },
+      },
+    ],
+  }
+
+  function renderWith(node: React.ReactNode) {
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        {node}
+      </QueryClientProvider>,
+    )
+  }
+
+  it('exclut la série actuelle et affiche l’erreur métier', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>((input, init) =>
+        String(input).includes('/change') && init?.method === 'POST'
+          ? json({ message: 'x', code: 'REGISTRATION_OVERLAP' }, 422)
+          : json(seriesList),
+      ),
+    )
+    const user = userEvent.setup()
+    renderWith(
+      <ChangeRegistration
+        registrationId="r1"
+        competitionId="c1"
+        currentSeriesId="s1"
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: 'Changer de série' }))
+    const select = await screen.findByLabelText('Nouvelle série')
+    expect(await screen.findAllByRole('option')).toHaveLength(2)
+    await user.selectOptions(select, 's2')
+    await user.click(
+      screen.getByRole('button', { name: 'Confirmer le changement' }),
+    )
+    expect(
+      await screen.findByText(
+        'Le compétiteur est déjà inscrit à une série qui chevauche celle-ci.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('exige confirmation et justification pour une correction exceptionnelle', async () => {
+    const fetchMock = vi.fn<typeof fetch>(() => json(seriesList))
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderWith(
+      <ChangeRegistration
+        registrationId="r1"
+        competitionId="c1"
+        currentSeriesId="s1"
+        correction
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: 'Changer de série' }))
+    await screen.findByRole('option', { name: /11:00/ })
+    await user.selectOptions(screen.getByLabelText('Nouvelle série'), 's2')
+    const confirm = screen.getByRole('button', {
+      name: 'Confirmer le changement',
+    })
+    expect(confirm).toBeDisabled()
+    await user.type(
+      screen.getByLabelText('Justification de la correction'),
+      'Erreur de saisie',
+    )
+    expect(confirm).toBeDisabled()
+    await user.click(
+      screen.getByLabelText('Je confirme cette correction exceptionnelle'),
+    )
+    expect(confirm).toBeEnabled()
+  })
+
+  it('demande aussi la justification pour annuler après clôture', async () => {
+    const user = userEvent.setup()
+    renderWith(<CancelRegistration registrationId="r1" manager correction />)
+    await user.click(
+      screen.getByRole('button', { name: 'Annuler l’inscription' }),
+    )
+    expect(
+      screen.getByRole('button', { name: 'Confirmer l’annulation' }),
+    ).toBeDisabled()
+    expect(
+      screen.getByLabelText('Justification de la correction'),
+    ).toBeInTheDocument()
   })
 })

@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Registration\CancelRegistration;
+use App\Actions\Registration\ChangeRegistrationSeries;
 use App\Actions\Registration\RegisterToSeries;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Registration\CancelRegistrationRequest;
+use App\Http\Requests\Registration\ChangeRegistrationSeriesRequest;
 use App\Http\Requests\Registration\ListRegistrationsRequest;
 use App\Http\Requests\Registration\RegisterRequest;
 use App\Http\Resources\RegistrationHistoryResource;
@@ -20,7 +22,7 @@ use Illuminate\Support\Facades\Gate;
 
 class RegistrationController extends Controller
 {
-    private const RELATIONS = ['series.competitionDiscipline.competition', 'series.competitionDiscipline.discipline', 'user', 'creator', 'canceller'];
+    private const RELATIONS = ['series.competitionDiscipline.competition', 'series.competitionDiscipline.discipline', 'user', 'creator', 'canceller', 'previousRegistration'];
 
     /** Registrations de la gestion sportive, filtrables. */
     public function index(ListRegistrationsRequest $request): AnonymousResourceCollection
@@ -59,7 +61,7 @@ class RegistrationController extends Controller
         $competitor = $request->filled('user_id') ? User::query()->where('uuid', $request->input('user_id'))->firstOrFail() : $actor;
         Gate::authorize('create', [Registration::class, $competitor]);
 
-        $registration = $register($actor, $series, $competitor)->load(self::RELATIONS);
+        $registration = $register($actor, $series, $competitor, $request->correctionJustification())->load(self::RELATIONS);
 
         return (new RegistrationResource($registration))->response()->setStatusCode(201);
     }
@@ -72,7 +74,22 @@ class RegistrationController extends Controller
 
         $registration->load('series.competitionDiscipline');
 
-        return new RegistrationResource($cancel($actor, $registration, $request->input('comment'))->load(self::RELATIONS));
+        return new RegistrationResource($cancel($actor, $registration, $request->input('comment'), $request->correctionJustification())->load(self::RELATIONS));
+    }
+
+    public function change(ChangeRegistrationSeriesRequest $request, Registration $registration, ChangeRegistrationSeries $change): JsonResponse
+    {
+        $actor = $request->user();
+        abort_unless(Gate::allows('view', $registration), 404);
+        Gate::authorize('change', $registration);
+
+        $destination = Series::query()->where('uuid', $request->input('series_id'))->firstOrFail();
+        abort_unless(Gate::allows('view', $destination->load('competitionDiscipline.competition')), 404);
+        $registration->load('series.competitionDiscipline');
+
+        $new = $change($actor, $registration, $destination, $request->correctionJustification())->load(self::RELATIONS);
+
+        return (new RegistrationResource($new))->response()->setStatusCode(201);
     }
 
     /** Historique du compétiteur authentifié : annulées incluses, sans commentaire interne ni identité de gestionnaire. */

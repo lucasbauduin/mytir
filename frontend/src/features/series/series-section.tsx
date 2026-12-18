@@ -23,6 +23,7 @@ export function SeriesSection({
   const closed =
     competition.status === 'FINISHED' || competition.status === 'CANCELLED'
   const open = competition.status === 'REGISTRATIONS_OPEN'
+  const correction = manager && competition.status === 'REGISTRATIONS_CLOSED'
   const mine = useMyRegistrations(1, 100, !manager && open)
   const registeredSeries = new Set(
     mine.data?.data
@@ -65,11 +66,12 @@ export function SeriesSection({
                   </Button>
                 )}
               </div>
-              {open && !item.is_cancelled && (
+              {(open || correction) && !item.is_cancelled && (
                 <RegisterControl
                   seriesId={item.id}
                   manager={manager}
                   registered={registeredSeries.has(item.id)}
+                  correction={correction}
                 />
               )}
               {manager && <SeriesRegistrationHistory seriesId={item.id} />}

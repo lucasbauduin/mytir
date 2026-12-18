@@ -1,11 +1,24 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import {
+  correctionBody,
+  correctionReady,
+  emptyCorrection,
+} from '@/features/registrations/correction'
+import { CorrectionFields } from '@/features/registrations/correction-fields'
 import { registrationErrorMessage } from '@/features/registrations/registration-errors'
 import { useRegister } from '@/features/registrations/use-registrations'
 import { useUsers } from '@/features/users/use-users'
 
-function ManagerRegister({ seriesId }: { seriesId: string }) {
+function ManagerRegister({
+  seriesId,
+  correction,
+}: {
+  seriesId: string
+  correction: boolean
+}) {
+  const [state, setState] = useState(emptyCorrection)
   const [query, setQuery] = useState('')
   const [userId, setUserId] = useState('')
   const register = useRegister(seriesId)
@@ -45,14 +58,20 @@ function ManagerRegister({ seriesId }: { seriesId: string }) {
         <Button
           type="button"
           variant="outline"
-          disabled={!userId || register.isPending}
+          disabled={
+            !userId || register.isPending || !correctionReady(correction, state)
+          }
           onClick={() =>
-            register.mutate(userId, { onSuccess: () => setUserId('') })
+            register.mutate(
+              { userId, ...correctionBody(correction, state) },
+              { onSuccess: () => setUserId('') },
+            )
           }
         >
           {register.isPending ? 'Inscription…' : 'Inscrire'}
         </Button>
       </div>
+      {correction && <CorrectionFields state={state} onChange={setState} />}
       {register.isError && (
         <p role="alert" className="text-destructive text-sm">
           {registrationErrorMessage(register.error)}
@@ -81,7 +100,7 @@ function SelfRegister({
         <Button
           type="button"
           disabled={register.isPending}
-          onClick={() => register.mutate(undefined)}
+          onClick={() => register.mutate({})}
         >
           {register.isPending ? 'Inscription…' : 'S’inscrire'}
         </Button>
@@ -99,13 +118,15 @@ export function RegisterControl({
   seriesId,
   manager,
   registered,
+  correction = false,
 }: {
   seriesId: string
   manager: boolean
   registered: boolean
+  correction?: boolean
 }) {
   return manager ? (
-    <ManagerRegister seriesId={seriesId} />
+    <ManagerRegister seriesId={seriesId} correction={correction} />
   ) : (
     <SelfRegister seriesId={seriesId} registered={registered} />
   )

@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { CancelRegistration } from '@/features/registrations/cancel-registration'
+import { ChangeRegistration } from '@/features/registrations/change-registration'
 import { apiErrorMessage } from '@/features/account/api-error-message'
 import { reasonLabels, statusLabels } from '@/features/registrations/schemas'
 import { useMyRegistrations } from '@/features/registrations/use-registrations'
@@ -44,7 +45,12 @@ export function MyRegistrations() {
               : ''}
             {item.status === 'CONFIRMED' &&
               item.series.competition.status === 'REGISTRATIONS_OPEN' && (
-                <div className="mt-1">
+                <div className="mt-1 flex flex-col gap-2">
+                  <ChangeRegistration
+                    registrationId={item.id}
+                    competitionId={item.series.competition.id}
+                    currentSeriesId={item.series.id}
+                  />
                   <CancelRegistration
                     registrationId={item.id}
                     manager={false}

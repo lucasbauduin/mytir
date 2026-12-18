@@ -8,6 +8,7 @@ use App\Contracts\CompetitionHistoryInspector;
 use App\Contracts\CompetitionRegistrationInspector;
 use App\Contracts\RegistrationCancelledHandler;
 use App\Contracts\RegistrationCreatedHandler;
+use App\Contracts\RegistrationSeriesChangedHandler;
 use App\Contracts\SeriesCancellationHandler;
 use App\Contracts\SeriesRegistrationInspector;
 use App\Services\Club\ClubSettings;
@@ -19,6 +20,7 @@ use App\Services\Registration\CancelFutureRegistrations;
 use App\Services\Registration\CancelSeriesRegistrations;
 use App\Services\Registration\NoRegistrationCancelledHandler;
 use App\Services\Registration\NoRegistrationCreatedHandler;
+use App\Services\Registration\NoRegistrationSeriesChangedHandler;
 use App\Services\Registration\RegistrationInspector;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -42,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(CompetitionHistoryInspector::class, CompetitionSeriesHistoryInspector::class);
         $this->app->bind(SeriesCancellationHandler::class, CancelSeriesRegistrations::class);
         $this->app->bind(RegistrationCancelledHandler::class, NoRegistrationCancelledHandler::class);
+        $this->app->bind(RegistrationSeriesChangedHandler::class, NoRegistrationSeriesChangedHandler::class);
         $this->app->tag(CancelFutureRegistrations::class, CompetitorDeactivationHooks::TAG);
     }
 

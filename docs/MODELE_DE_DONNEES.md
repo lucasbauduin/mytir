@@ -273,6 +273,8 @@ Règles :
 - `attendance_status` est significatif pour les inscriptions confirmées ; ne pas confondre statut d'inscription et présence.
 - Le commentaire d'annulation est visible uniquement à la gestion sportive.
 
+Mise en œuvre (Phase 6, lot B) : annulation par mise à jour de la ligne (`status`, `cancelled_by`, `cancelled_at`, `cancellation_reason`, `cancellation_comment`), sans migration ; voir REGLES_METIER §7.8.
+
 Mise en œuvre (Phase 6, lot A), vérifiée sur MariaDB 12.3.4 :
 - Colonne générée `active_user_id BIGINT UNSIGNED NULL AS (CASE WHEN status = 'CONFIRMED' THEN user_id ELSE NULL END) STORED` (`PERSISTENT` est un alias de `STORED` ; `STORED` est retenu) et index `UNIQUE (series_id, active_user_id)` nommé `registrations_one_confirmed_per_series`. Les valeurs `NULL` multiples étant admises, un compétiteur peut avoir plusieurs lignes annulées pour une même série.
 - `CHECK` sur les valeurs de `status` et de `attendance_status` ; clés étrangères en `RESTRICT` ; index `(series_id, status)` (capacité) et `(user_id, status)` (planning du compétiteur).

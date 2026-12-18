@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Le commentaire d'annulation (réservé à la gestion sportive) est exposé avec le lot B.
+ * Le commentaire d'annulation et son auteur sont réservés à la gestion sportive.
  *
  * @mixin Registration
  */
@@ -36,11 +36,15 @@ class RegistrationResource extends JsonResource
                 'end_time' => $series->endTime(),
                 'is_cancelled' => $series->is_cancelled,
                 'discipline' => ['id' => $link->discipline->uuid, 'name' => $link->discipline->name],
-                'competition' => ['id' => $link->competition->uuid, 'name' => $link->competition->name],
+                'competition' => ['id' => $link->competition->uuid, 'name' => $link->competition->name, 'status' => $link->competition->status->value],
             ],
             $this->mergeWhen($manager, fn () => [
                 'competitor' => ['id' => $this->user->uuid, 'first_name' => $this->user->first_name, 'last_name' => $this->user->last_name],
                 'created_by' => $this->creator->uuid,
+                'cancelled_by' => $this->whenLoaded('canceller', fn () => $this->canceller ? [
+                    'id' => $this->canceller->uuid, 'first_name' => $this->canceller->first_name, 'last_name' => $this->canceller->last_name,
+                ] : null),
+                'cancellation_comment' => $this->cancellation_comment,
             ]),
         ];
     }

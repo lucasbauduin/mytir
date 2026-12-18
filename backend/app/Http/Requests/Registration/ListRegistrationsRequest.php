@@ -11,7 +11,7 @@ class ListRegistrationsRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->routeIs('me.registrations') || ($this->user()?->can('viewAny', Registration::class) ?? false);
+        return $this->routeIs('me.registrations', 'me.registrations.history') || ($this->user()?->can('viewAny', Registration::class) ?? false);
     }
 
     /** @return array<string, list<mixed>> */

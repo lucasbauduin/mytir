@@ -71,10 +71,14 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
     Route::get('/series/{series}', [SeriesController::class, 'show'])->name('series.show');
     Route::post('/series/{series}/registrations', [RegistrationController::class, 'store'])->name('registrations.store');
     Route::get('/me/registrations', [RegistrationController::class, 'mine'])->name('me.registrations');
+    Route::get('/me/registrations/history', [RegistrationController::class, 'myHistory'])->name('me.registrations.history');
     Route::get('/registrations', [RegistrationController::class, 'index'])->name('registrations.index');
+    Route::post('/registrations/{registration}/cancel', [RegistrationController::class, 'cancel'])->name('registrations.cancel');
     Route::middleware('role:SPORTS_MANAGEMENT')->group(function () {
         Route::post('/competitions/{competition}/series', [SeriesController::class, 'store'])->name('series.store');
         Route::patch('/series/{series}', [SeriesController::class, 'update'])->name('series.update');
+        Route::get('/series/{series}/registrations/history', [RegistrationController::class, 'seriesHistory'])->name('series.registrations.history');
+        Route::get('/users/{user}/registrations/history', [RegistrationController::class, 'competitorHistory'])->name('users.registrations.history');
         Route::post('/series/{series}/cancel', [SeriesController::class, 'cancel'])->name('series.cancel');
         Route::delete('/series/{series}', [SeriesController::class, 'destroy'])->name('series.destroy');
         Route::post('/competitions', [CompetitionController::class, 'store'])->name('competitions.store');

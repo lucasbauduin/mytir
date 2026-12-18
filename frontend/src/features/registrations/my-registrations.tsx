@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
+import { CancelRegistration } from '@/features/registrations/cancel-registration'
 import { apiErrorMessage } from '@/features/account/api-error-message'
-import { statusLabels } from '@/features/registrations/schemas'
+import { reasonLabels, statusLabels } from '@/features/registrations/schemas'
 import { useMyRegistrations } from '@/features/registrations/use-registrations'
 import { formatDate } from '@/features/seasons/format'
 
@@ -38,6 +39,18 @@ export function MyRegistrations() {
             {item.series.start_time}–{item.series.end_time} ·{' '}
             {statusLabels[item.status]}
             {item.series.is_cancelled ? ' · série annulée' : ''}
+            {item.cancellation_reason
+              ? ` · ${reasonLabels[item.cancellation_reason]}`
+              : ''}
+            {item.status === 'CONFIRMED' &&
+              item.series.competition.status === 'REGISTRATIONS_OPEN' && (
+                <div className="mt-1">
+                  <CancelRegistration
+                    registrationId={item.id}
+                    manager={false}
+                  />
+                </div>
+              )}
           </li>
         ))}
       </ul>

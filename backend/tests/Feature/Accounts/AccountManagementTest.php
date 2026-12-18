@@ -149,7 +149,7 @@ it('deactivates a competitor, revokes sessions, runs the hook and audits', funct
     {
         public function __construct(public array &$handled) {}
 
-        public function handle(User $competitor): void
+        public function handle(User $competitor, User $actor): void
         {
             $this->handled[] = $competitor->uuid;
         }
@@ -175,7 +175,7 @@ it('deactivates a competitor, revokes sessions, runs the hook and audits', funct
 it('rolls back the deactivation when the extension hook fails', function () {
     app()->bind('failing.handler', fn () => new class implements CompetitorDeactivationHandler
     {
-        public function handle(User $competitor): void
+        public function handle(User $competitor, User $actor): void
         {
             throw new RuntimeException('échec');
         }

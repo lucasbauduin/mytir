@@ -124,14 +124,14 @@ Décisions validées : l'annulation des inscriptions futures d'un compétiteur d
 ### Travaux
 - [x] Inscription par compétiteur (lot A).
 - [x] Inscription manuelle par gestion sportive (lot A).
-- Annulation.
+- [x] Annulation (lot B).
 - Changement de série.
-- Motifs d'annulation.
-- Historique des inscriptions.
+- [x] Motifs d'annulation (lot B).
+- [x] Historique des inscriptions (lot B : compétiteur, série, compétiteur vu par la gestion).
 - [x] Vérification des chevauchements individuels (lot A).
 - [x] Transactions, verrous et gestion de concurrence (lot A, inscription).
 - E-mails et notifications.
-- [ ] Audit (`REGISTRATION_CREATED` fait au lot A ; reste annulation et changement).
+- [ ] Audit (`REGISTRATION_CREATED` fait au lot A ; `REGISTRATION_CANCELLED` fait au lot B ; reste le changement).
 
 ### Critères d'acceptation
 - Impossible de dépasser la capacité.

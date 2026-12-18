@@ -24,8 +24,11 @@ class CancelSeries
      */
     public function __invoke(User $actor, Series $target): Series
     {
-        return DB::transaction(function () use ($actor, $target) {
-            $competition = Competition::query()->whereKey($target->competitionDiscipline->competition_id)->lockForUpdate()->firstOrFail();
+        // Lu avant la transaction : une lecture simple après le début de celle-ci fixerait le snapshot avant les verrous.
+        $competitionId = $target->competitionDiscipline->competition_id;
+
+        return DB::transaction(function () use ($actor, $target, $competitionId) {
+            $competition = Competition::query()->whereKey($competitionId)->lockForUpdate()->firstOrFail();
             $series = Series::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
 
             $this->rules->assertCompetitionAcceptsWrites($competition);

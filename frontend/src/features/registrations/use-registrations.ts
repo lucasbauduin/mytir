@@ -60,3 +60,49 @@ export function useRegister(seriesId: string) {
       queryClient.invalidateQueries({ queryKey: ['registrations'] }),
   })
 }
+
+export function useMyRegistrationHistory(page: number) {
+  return useQuery({
+    queryKey: ['registrations', 'history', 'mine', page],
+    queryFn: () =>
+      apiGet(`/me/registrations/history?page=${page}`, registrationPageSchema),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useSeriesRegistrationHistory(
+  seriesId: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ['registrations', 'history', 'series', seriesId],
+    queryFn: () =>
+      apiGet(
+        `/series/${encodeURIComponent(seriesId)}/registrations/history`,
+        registrationPageSchema,
+      ),
+    enabled,
+  })
+}
+
+export function useCancelRegistration() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      registrationId,
+      comment,
+    }: {
+      registrationId: string
+      comment?: string
+    }) => {
+      await ensureCsrfCookie()
+      return apiPost(
+        `/registrations/${encodeURIComponent(registrationId)}/cancel`,
+        registrationResponseSchema,
+        comment ? { comment } : {},
+      )
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['registrations'] }),
+  })
+}

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { apiErrorMessage } from '@/features/account/api-error-message'
 import type { Competition } from '@/features/competitions/schemas'
 import { formatDate } from '@/features/seasons/format'
+import { SeriesRegistrationHistory } from '@/features/registrations/registration-history'
 import { RegisterControl } from '@/features/registrations/register-control'
 import { useMyRegistrations } from '@/features/registrations/use-registrations'
 import { SeriesActions } from '@/features/series/series-actions'
@@ -71,6 +72,7 @@ export function SeriesSection({
                   registered={registeredSeries.has(item.id)}
                 />
               )}
+              {manager && <SeriesRegistrationHistory seriesId={item.id} />}
               {manager && (item.can_cancel || item.can_delete) && (
                 <SeriesActions series={item} competitionId={competition.id} />
               )}

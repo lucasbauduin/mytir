@@ -1,10 +1,12 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { CancelRegistration } from '@/features/registrations/cancel-registration'
 import { apiErrorMessage } from '@/features/account/api-error-message'
 import { useCompetitions } from '@/features/competitions/use-competitions'
 import { useDisciplines } from '@/features/referentials/use-referentials'
 import {
+  reasonLabels,
   statusLabels,
   type RegistrationFilters,
 } from '@/features/registrations/schemas'
@@ -130,6 +132,18 @@ export function RegistrationList() {
                 {item.series.competition.name} · {item.series.discipline.name} ·{' '}
                 {formatDate(item.series.date)} {item.series.start_time}–
                 {item.series.end_time} · {statusLabels[item.status]}
+                {item.cancellation_reason
+                  ? ` · ${reasonLabels[item.cancellation_reason]}`
+                  : ''}
+                {item.cancellation_comment
+                  ? ` · Commentaire interne : ${item.cancellation_comment}`
+                  : ''}
+                {item.status === 'CONFIRMED' &&
+                  item.series.competition.status === 'REGISTRATIONS_OPEN' && (
+                    <div className="mt-1">
+                      <CancelRegistration registrationId={item.id} manager />
+                    </div>
+                  )}
               </li>
             ))}
           </ul>

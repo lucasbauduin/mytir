@@ -5,12 +5,14 @@ namespace App\Actions\Auth;
 use App\Enums\Role;
 use App\Enums\UserStatus;
 use App\Exceptions\FirstManagerAlreadyExistsException;
-use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 
 class CreateFirstManager
 {
+    public function __construct(private readonly AuditTrail $audit) {}
+
     /** @throws FirstManagerAlreadyExistsException si un compte SPORTS_MANAGEMENT existe, quel que soit son statut */
     public function __invoke(string $firstName, string $lastName, string $email, string $password): User
     {
@@ -28,14 +30,11 @@ class CreateFirstManager
                 'status' => UserStatus::Active,
             ]);
 
-            AuditLog::create([
-                'actor_id' => null,
-                'action' => 'FIRST_MANAGER_CREATED',
-                'entity_type' => 'user',
-                'entity_id' => $user->uuid,
-                'description' => 'Création du premier compte de la gestion sportive par commande Artisan.',
-                'new_values' => ['role' => $user->role->value, 'status' => $user->status->value],
-            ]);
+            $this->audit->recordSystem(
+                'FIRST_MANAGER_CREATED', 'user', $user->uuid,
+                'Création du premier compte de la gestion sportive par commande Artisan.',
+                null, ['role' => $user->role->value, 'status' => $user->status->value],
+            );
 
             return $user;
         });

@@ -450,7 +450,8 @@ Implémentation (Phase 3, lot C) :
 | new_values | JSON NULL | Nouvelles valeurs |
 | created_at | TIMESTAMP | Horodatage |
 
-Le journal est append-only depuis l'application :
+Le journal est append-only depuis l'application. Le modèle `AuditLog` et son builder refusent toute modification ou suppression (y compris `query()->update()/delete()/upsert()`) ; les clés sensibles (mot de passe, jeton, secret…) des valeurs sont masquées en `[REDACTED]` à la création ; un `actor_id` NULL désigne le système. La colonne du compétiteur concerné (`subject_user_id`) sera ajoutée au lot B de la Phase 9.
+
 - Aucun endpoint de modification.
 - Aucun endpoint de suppression.
 - Pas de cascade de suppression depuis `users`.

@@ -14,6 +14,7 @@ tags:
   - name: Santé
   - name: Authentification
   - name: Comptes
+  - name: Journal d'audit
   - name: Profil
   - name: Séries
   - name: Inscriptions
@@ -1530,6 +1531,98 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
+  /audit-logs:
+    get:
+      tags: [Journal d'audit]
+      summary: Journal d'audit complet
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Journal en ajout seul, conservé sans limite de durée, trié du plus récent au plus ancien. Les périodes `from`/`to` sont des dates inclusives interprétées en heure `Europe/Paris` ; `created_at` est restitué en `Europe/Paris` avec son décalage. Les mots de passe, jetons et secrets ne sont jamais enregistrés (masqués en `[REDACTED]`). Aucune route de création, modification ou suppression n'existe.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: actor, in: query, description: "UUID de l'acteur, ou `system` pour les actions automatiques.", schema: { type: string } }
+        - { name: action, in: query, description: Code exact de l'action., schema: { type: string } }
+        - { name: entity_type, in: query, schema: { type: string } }
+        - { name: entity_id, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        '200':
+          description: Liste paginée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditLogCollection' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Filtres invalides.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /audit-logs/actions:
+    get:
+      tags: [Journal d'audit]
+      summary: Codes d'action présents dans le journal
+      description: Réservé à `SPORTS_MANAGEMENT`. Liste triée des codes distincts, pour alimenter le filtre.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Codes d'action.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { type: string }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+  /audit-logs/{audit_log}:
+    get:
+      tags: [Journal d'audit]
+      summary: Détail d'une entrée du journal
+      description: Réservé à `SPORTS_MANAGEMENT`. Inclut les anciennes et nouvelles valeurs.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: audit_log, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Entrée du journal.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditLogEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Entrée inconnue.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
   /email-logs:
     get:
       tags: [E-mails]
@@ -3018,6 +3111,40 @@ components:
         data:
           type: array
           items: { $ref: '#/components/schemas/EmailLog' }
+        links: { type: object }
+        meta: { type: object }
+    AuditLog:
+      type: object
+      required: [id, actor, action, entity_type, entity_id, description, old_values, new_values, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        actor:
+          description: Null pour une action du système.
+          oneOf:
+            - { type: 'null' }
+            - type: object
+              required: [id, first_name, last_name]
+              properties:
+                id: { type: string, format: uuid }
+                first_name: { type: string }
+                last_name: { type: string }
+        action: { type: string, example: USER_DEACTIVATED }
+        entity_type: { type: string }
+        entity_id: { type: string }
+        description: { type: string }
+        old_values: { type: [object, 'null'], additionalProperties: true }
+        new_values: { type: [object, 'null'], additionalProperties: true }
+        created_at: { type: string, format: date-time, description: Heure Europe/Paris avec décalage. }
+    AuditLogEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/AuditLog' }
+    AuditLogCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/AuditLog' }
         links: { type: object }
         meta: { type: object }
     ClubSetting:

@@ -50,6 +50,9 @@ export function AppLayout() {
               <Link to="/journal-emails" className="underline">
                 Journal des e-mails
               </Link>
+              <Link to="/journal-audit" className="underline">
+                Journal d'audit
+              </Link>
               <Link to="/invitations" className="underline">
                 Inviter un utilisateur
               </Link>

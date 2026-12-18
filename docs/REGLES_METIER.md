@@ -650,11 +650,14 @@ Tracer au minimum :
 - Résultats : saisie et correction, ancienne/nouvelle valeur.
 - Actualités : création, publication, modification, archivage, remise en publication.
 - Paramètres du club : anciennes/nouvelles valeurs.
-- Récupération assistée de compte.
+- Récupération assistée de compte (hors V1 à ce jour : rien n'est implémenté, donc rien à tracer).
+- Réinitialisation de mot de passe par lien : seule la fin de l'opération (`PASSWORD_RESET_COMPLETED`, acteur = l'intéressé) est journalisée ; les demandes ne le sont pas.
 
 Chaque entrée comporte acteur (ou système), action, cible, date/heure, description et anciennes/nouvelles valeurs lorsque pertinentes.
 
-Ne jamais enregistrer mot de passe, token ou secret.
+Ne jamais enregistrer mot de passe, token ou secret : toute clé de valeur évoquant un mot de passe, un jeton ou un secret est remplacée par `[REDACTED]` avant l'enregistrement.
+
+Consultation par la gestion sportive : filtres par acteur (ou « système »), action, type et identifiant de cible, période (dates inclusives, heure Europe/Paris) ; date et heure affichées en Europe/Paris ; les adresses e-mail figurant dans les anciennes/nouvelles valeurs restent visibles de la gestion sportive. Le journal ne peut être ni modifié ni supprimé depuis l'application (aucune route d'écriture ; le modèle refuse update/delete, y compris en masse).
 
 La gestion sportive voit le journal complet. Un compétiteur voit uniquement la vue personnelle des événements le concernant, y compris les actions effectuées par la gestion sportive sur ses inscriptions.
 

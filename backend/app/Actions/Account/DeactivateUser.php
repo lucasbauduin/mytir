@@ -4,9 +4,9 @@ namespace App\Actions\Account;
 
 use App\Enums\Role;
 use App\Enums\UserStatus;
-use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\Account\ManagerGuard;
+use App\Services\Audit\AuditTrail;
 use App\Services\CompetitorDeactivationHooks;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +17,7 @@ class DeactivateUser
         private readonly ManagerGuard $guard,
         private readonly CompetitorDeactivationHooks $hooks,
         private readonly RevokeAccountSessions $sessions,
+        private readonly AuditTrail $audit,
     ) {}
 
     /** @throws ValidationException */
@@ -44,15 +45,10 @@ class DeactivateUser
                 $this->hooks->run($user, $actor);
             }
 
-            AuditLog::create([
-                'actor_id' => $actor->id,
-                'action' => 'USER_DEACTIVATED',
-                'entity_type' => 'user',
-                'entity_id' => $user->uuid,
-                'description' => 'Désactivation d\'un compte.',
-                'old_values' => ['status' => UserStatus::Active->value],
-                'new_values' => ['status' => UserStatus::Disabled->value],
-            ]);
+            $this->audit->record(
+                $actor, 'USER_DEACTIVATED', 'user', $user->uuid, 'Désactivation d\'un compte.',
+                ['status' => UserStatus::Active->value], ['status' => UserStatus::Disabled->value],
+            );
 
             return $user;
         });

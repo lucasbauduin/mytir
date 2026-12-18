@@ -4,6 +4,7 @@ import { AppProviders } from '@/app/providers'
 import { ProtectedRoute } from '@/features/auth/protected-route'
 import { AppLayout } from '@/layouts/app-layout'
 import { ActivationPage } from '@/pages/activation-page'
+import { DisciplinesPage } from '@/pages/disciplines-page'
 import { AgeCategoriesPage } from '@/pages/age-categories-page'
 import { EmailChangePage } from '@/pages/email-change-page'
 import { ForgotPasswordPage } from '@/pages/forgot-password-page'
@@ -13,6 +14,7 @@ import { LoginHistoryPage } from '@/pages/login-history-page'
 import { LoginPage } from '@/pages/login-page'
 import { ProfilePage } from '@/pages/profile-page'
 import { ResetPasswordPage } from '@/pages/reset-password-page'
+import { ShootingRangesPage } from '@/pages/shooting-ranges-page'
 import { SeasonDetailPage } from '@/pages/season-detail-page'
 import { SeasonsPage } from '@/pages/seasons-page'
 import { SessionsPage } from '@/pages/sessions-page'
@@ -44,6 +46,8 @@ export default function App() {
               <Route path="/saisons" element={<SeasonsPage />} />
               <Route path="/saisons/:id" element={<SeasonDetailPage />} />
               <Route path="/categories" element={<AgeCategoriesPage />} />
+              <Route path="/disciplines" element={<DisciplinesPage />} />
+              <Route path="/stands" element={<ShootingRangesPage />} />
             </Route>
           </Route>
         </Routes>

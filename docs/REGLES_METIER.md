@@ -163,6 +163,14 @@ La gestion sportive peut créer, modifier, activer et désactiver les discipline
 
 La gestion sportive peut créer, modifier, activer et désactiver les stands. Un stand inactif reste référencé dans les compétitions historiques.
 
+### 4.3 Mise en œuvre (Phase 3, lot B) — défauts proposés, à confirmer par le propriétaire
+
+- Accès réservé à `SPORTS_MANAGEMENT` (API `/api/v1/disciplines` et `/api/v1/shooting-ranges`) ; aucun accès compétiteur à la gestion. L'exposition aux compétiteurs des disciplines et stands d'une compétition passera par les compétitions (Phase 4), y compris inactifs pour l'historique.
+- Aucune suppression (pas de route DELETE) : seule la désactivation existe ; l'état actif ne change que par les opérations d'activation/désactivation, idempotentes.
+- Unicité : nom de discipline unique (insensible à la casse) ; stand unique sur (nom, code postal, ville), insensible à la casse.
+- La désactivation d'un élément est toujours autorisée ; l'interdiction d'une discipline ou d'un stand inactif ne vaut que pour une nouvelle compétition (garde-fou `assertActive()` des modèles, code d'erreur `DISCIPLINE_INACTIVE` / `SHOOTING_RANGE_INACTIVE`, à appliquer en Phase 4).
+- Audit : `DISCIPLINE_*` et `SHOOTING_RANGE_*` (`CREATED`, `UPDATED` avec anciennes/nouvelles valeurs, `ACTIVATED`, `DEACTIVATED`) ; pas d'entrée si rien ne change.
+
 ## 5. Compétitions
 
 ### 5.1 Données

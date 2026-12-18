@@ -22,6 +22,12 @@ export function AppLayout() {
               <Link to="/saisons" className="underline">
                 Saisons
               </Link>
+              <Link to="/disciplines" className="underline">
+                Disciplines
+              </Link>
+              <Link to="/stands" className="underline">
+                Stands
+              </Link>
               <Link to="/invitations" className="underline">
                 Inviter un utilisateur
               </Link>

@@ -1074,6 +1074,388 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ThrottleError' }
+  /disciplines:
+    get:
+      tags: [Référentiels]
+      summary: Liste des disciplines
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Tri par nom ; les éléments inactifs sont inclus sauf filtre `is_active`.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: is_active, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: Disciplines.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DisciplineList' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+    post:
+      tags: [Référentiels]
+      summary: Crée une discipline
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Nom unique (insensible à la casse). Créé actif. Audité (`DISCIPLINE_CREATED`).
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DisciplineRequest' }
+      responses:
+        '201':
+          description: Créé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DisciplineEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /disciplines/{discipline}:
+    get:
+      tags: [Référentiels]
+      summary: Détail d'une discipline
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: discipline, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DisciplineEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+    patch:
+      tags: [Référentiels]
+      summary: Modifie une discipline
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Champs partiels ; l'état actif ne se change que par activation/désactivation. Audité (`DISCIPLINE_UPDATED`), sans entrée si rien ne change.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: discipline, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DisciplineRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DisciplineEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /disciplines/{discipline}/activate:
+    post:
+      tags: [Référentiels]
+      summary: Active une discipline
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Idempotent ; l'historique est conservé. Audité (`DISCIPLINE_ACTIVATED`) uniquement en cas de changement. Aucune suppression n'existe.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: discipline, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DisciplineEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+  /disciplines/{discipline}/deactivate:
+    post:
+      tags: [Référentiels]
+      summary: Désactive une discipline
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Idempotent ; l'historique est conservé. Audité (`DISCIPLINE_DEACTIVATED`) uniquement en cas de changement. Aucune suppression n'existe.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: discipline, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DisciplineEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+  /shooting-ranges:
+    get:
+      tags: [Référentiels]
+      summary: Liste des stands
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Tri par nom ; les éléments inactifs sont inclus sauf filtre `is_active`.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: is_active, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: Stands.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShootingRangeList' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+    post:
+      tags: [Référentiels]
+      summary: Crée un stand
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Unicité du triplet nom, code postal, ville (insensible à la casse). Créé actif. Audité (`SHOOTING_RANGE_CREATED`).
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShootingRangeRequest' }
+      responses:
+        '201':
+          description: Créé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShootingRangeEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /shooting-ranges/{shooting_range}:
+    get:
+      tags: [Référentiels]
+      summary: Détail d'un stand
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: shooting_range, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShootingRangeEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+    patch:
+      tags: [Référentiels]
+      summary: Modifie un stand
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Champs partiels ; l'état actif ne se change que par activation/désactivation. Audité (`SHOOTING_RANGE_UPDATED`), sans entrée si rien ne change.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: shooting_range, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShootingRangeRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShootingRangeEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Données invalides.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /shooting-ranges/{shooting_range}/activate:
+    post:
+      tags: [Référentiels]
+      summary: Active un stand
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Idempotent ; l'historique est conservé. Audité (`SHOOTING_RANGE_ACTIVATED`) uniquement en cas de changement. Aucune suppression n'existe.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: shooting_range, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShootingRangeEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+  /shooting-ranges/{shooting_range}/deactivate:
+    post:
+      tags: [Référentiels]
+      summary: Désactive un stand
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Idempotent ; l'historique est conservé. Audité (`SHOOTING_RANGE_DEACTIVATED`) uniquement en cas de changement. Aucune suppression n'existe.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: shooting_range, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShootingRangeEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Ressource introuvable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
 components:
   securitySchemes:
     sessionCookie:
@@ -1162,6 +1544,56 @@ components:
       required: [name]
       properties:
         name: { type: string, maxLength: 100 }
+    Discipline:
+      type: object
+      required: [id, name, description, is_active]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, maxLength: 120 }
+        description: { type: [string, 'null'] }
+        is_active: { type: boolean }
+    DisciplineEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/Discipline' }
+    DisciplineList:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Discipline' } }
+    DisciplineRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 120 }
+        description: { type: [string, 'null'], maxLength: 5000 }
+    ShootingRange:
+      type: object
+      required: [id, name, address, postal_code, city, additional_info, is_active]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, maxLength: 150 }
+        address: { type: string, maxLength: 255 }
+        postal_code: { type: string, maxLength: 20 }
+        city: { type: string, maxLength: 120 }
+        additional_info: { type: [string, 'null'] }
+        is_active: { type: boolean }
+    ShootingRangeEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/ShootingRange' }
+    ShootingRangeList:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/ShootingRange' } }
+    ShootingRangeRequest:
+      type: object
+      required: [name, address, postal_code, city]
+      properties:
+        name: { type: string, maxLength: 150 }
+        address: { type: string, maxLength: 255 }
+        postal_code: { type: string, maxLength: 20 }
+        city: { type: string, maxLength: 120 }
+        additional_info: { type: [string, 'null'], maxLength: 5000 }
     CategoryRule:
       type: object
       required: [id, code, sex, min_birth_date, max_birth_date, age_category]

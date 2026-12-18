@@ -43,12 +43,17 @@
 - Connexion MariaDB fonctionnelle.
 - CI verte sur une Pull Request.
 
-## Phase 2 — Authentification et comptes
+## Phase 2 — Authentification et comptes — EN COURS
+
+Découpage en quatre lots, une Pull Request par lot : **A** socle et authentification ; **B** invitations, activation et mot de passe (réinitialisation) ; **C** profil, validation d'e-mail et sessions ; **D** gestion des comptes (désactivation, réactivation, dernier gestionnaire). La phase n'est terminée qu'à l'issue des quatre lots.
+
+Décisions validées : l'annulation des inscriptions futures d'un compétiteur désactivé est reportée en Phase 6 (la table `registrations` n'existe pas encore) ; la Phase 2 ne pose qu'un point d'extension appelé à la désactivation (lot D). La récupération assistée de compte est hors Phase 2 (phase de rattachement à décider).
 
 ### Travaux
-- Migration users.
-- Authentification Sanctum.
-- Rôles et Policies.
+- [x] Migration users (lot A ; ainsi que `user_invitations`, `sessions`, `audit_logs`, `login_logs`).
+- [x] Authentification Sanctum (lot A : cookies de session SPA, `/auth/login`, `/auth/logout`, `/me`).
+- [x] Rôles et Policies (lot A : enums, `UserPolicy`, middleware de rôle).
+- [x] Création du premier compte de gestion sportive par commande Artisan (lot A).
 - Invitations et activation.
 - Réinitialisation de mot de passe.
 - Profil personnel.
@@ -57,14 +62,14 @@
 - Désactivation et réactivation.
 - Règle du dernier gestionnaire actif.
 - Sessions et révocation.
-- Inactivité et limitations de connexion.
-- Journaux de connexion (seul le journal est implémenté en Phase 2 ; la détection de connexion inhabituelle est en Phase 8).
+- [x] Inactivité et limitations de connexion (lot A).
+- [x] Journaux de connexion (lot A ; seul le journal est implémenté en Phase 2 ; la détection de connexion inhabituelle est en Phase 8).
 
 ### Critères d'acceptation
-- Un utilisateur non authentifié ne peut pas accéder aux fonctions privées.
+- Un utilisateur non authentifié ne peut pas accéder aux fonctions privées (lot A).
 - Les autorisations sont contrôlées côté serveur.
 - Un compte désactivé ne peut plus se connecter.
-- Un compétiteur désactivé perd ses inscriptions futures confirmées selon les règles.
+- Un compétiteur désactivé ne peut plus se connecter (lots A et D). *Reporté en Phase 6 : la perte de ses inscriptions futures confirmées selon les règles (dépend de la table `registrations` ; la Phase 2 fournit seulement le point d'extension appelé à la désactivation).*
 - Il reste toujours au moins un gestionnaire actif.
 - Un utilisateur ne voit que ses propres sessions et connexions.
 

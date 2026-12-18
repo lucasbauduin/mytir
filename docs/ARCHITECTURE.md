@@ -289,6 +289,10 @@ Les exports doivent respecter strictement les permissions et ne jamais inclure l
 - Accès minimal aux journaux de sécurité.
 - Filtrage serveur des ressources personnelles.
 
+Mise en œuvre (Phase 2, lot A) : Sanctum en mode SPA (`statefulApi`) avec sessions `database`, cookie de session `HttpOnly`, `SameSite=lax`, `Secure` en production (`SESSION_SECURE_COOKIE=true`) ; CSRF via `GET /api/v1/auth/csrf-cookie` puis en-tête `X-XSRF-TOKEN`. Les origines du frontend sont listées dans `SANCTUM_STATEFUL_DOMAINS`. Le middleware `session.policy` applique l'inactivité par rôle et refuse les comptes non actifs ; le middleware `role:` restreint une route à un rôle. Les tokens Sanctum (`personal_access_tokens`) ne sont pas créés : ils sont réservés à un futur client mobile. L'API est documentée dans `docs/openapi.yaml`, tenu à la main ; un test Pest vérifie que les routes `/api/v1` et le document concordent (le détail des schémas n'est pas vérifié automatiquement).
+
+Point d'extension : `App\Contracts\CompetitorDeactivationHandler` (handlers étiquetés `competitor.deactivation`, exécutés par `CompetitorDeactivationHooks`) sera appelé lors de la désactivation d'un compétiteur (lot D) ; aucun handler n'existe en Phase 2.
+
 La détection d'une IP « inhabituelle » est reportée à la Phase 8 (décision validée) ; ses paramètres restent à définir. En Phase 2, seul le journal de connexion est implémenté. Une nouvelle IP pourra servir de signal, mais ne doit pas être présentée comme une preuve d'intrusion. Les sessions conservent user-agent brut, IP et dernière activité, sans empreinte d'appareil.
 
 ## 11. Journalisation

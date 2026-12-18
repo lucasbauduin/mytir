@@ -75,13 +75,19 @@ Pour le développement hors conteneurs, il faut également PHP 8.4, Composer, No
 
    Au premier démarrage, le conteneur `backend` crée `backend/.env` à partir de `backend/.env.example`, installe les dépendances Composer et génère `APP_KEY`. Le conteneur `frontend` installe ses dépendances dans l'image (`npm ci`). Attendre que MariaDB soit saine (`docker compose ps`).
 
-4. Exécuter les migrations (non destructives à ce stade : tables techniques cache et jobs) :
+4. Exécuter les migrations (tables techniques, utilisateurs, sessions, journaux) :
 
    ```bash
    docker compose exec backend php artisan migrate
    ```
 
-5. Vérifier :
+5. Créer le premier compte de gestion sportive (une seule fois ; le mot de passe est saisi de manière masquée, 12 caractères minimum ; la commande refuse s'il existe déjà un gestionnaire) :
+
+   ```bash
+   docker compose exec backend php artisan mytir:create-first-manager --email=... --first-name=... --last-name=...
+   ```
+
+6. Vérifier :
 
    - API : <http://localhost:8000/api/v1/health> doit répondre `{"status":"ok","database":"up"}`.
    - Frontend : <http://localhost:5173> (appelle l'API via le proxy Vite sur `/api`).
@@ -99,7 +105,7 @@ Les variables attendues comprennent notamment :
 - Clé d'application Laravel.
 - Ports exposés et URL de l'API (`VITE_PROXY_TARGET` pour le proxy du frontend).
 - Paramètres d'envoi d'e-mails.
-- Paramètres de session et cookies.
+- Paramètres de session et cookies (`SESSION_DRIVER=database`, `SESSION_SAME_SITE`, `SESSION_SECURE_COOKIE=true` en production) et origines du frontend autorisées pour Sanctum (`SANCTUM_STATEFUL_DOMAINS`).
 - Configuration des queues et du stockage.
 
 Les fichiers `.env.example` ne doivent contenir que des valeurs fictives ou non sensibles.
@@ -139,12 +145,15 @@ Branches principales :
 
 Les changements sont proposés par Pull Request vers `develop`. Une version validée est ensuite intégrée à `main`.
 
+> Point à trancher : la PR du lot A de la Phase 2 cible `main` sur instruction du propriétaire, ce qui contredit cette convention (aucune modification de la règle ici).
+
 ## Documentation
 
 - [Architecture technique](docs/ARCHITECTURE.md)
 - [Modèle de données](docs/MODELE_DE_DONNEES.md)
 - [Règles métier](docs/REGLES_METIER.md)
 - [Roadmap](docs/ROADMAP.md)
+- [API OpenAPI](docs/openapi.yaml)
 - [Instructions Copilot / agents](AGENTS.md)
 
 ## Décisions et ambiguïtés

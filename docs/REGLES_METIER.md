@@ -630,6 +630,16 @@ Gestion sportive uniquement :
 
 Pas d'export statistique en V1.
 
+Décisions du lot A (Phase 10) :
+- `GET /api/v1/stats` : gestion sportive uniquement (403 compétiteur, 401 anonyme). Totaux uniquement, aucune donnée nominative ; agrégats calculés à la volée en SQL (aucune table d'agrégats, aucun cache, aucun export). Pas de graphiques en V1 : cartes de chiffres et tableau.
+- Filtre `?season=` (UUID de saison ; inconnu : 422), saison courante par défaut (celle qui contient la date du jour, Europe/Paris). Sans saison courante ni filtre : `season = null`, indicateurs saisonniers à 0 (taux de remplissage non calculable), compétiteurs et activité par saison toujours renseignés. Une saison inactive reste consultable.
+- Compétiteurs actifs / désactivés : instantané actuel des comptes de rôle compétiteur, indépendant de la saison (pas d'historique d'activation) ; comptes invités non activés et gestionnaires exclus.
+- Compétitions organisées : compétitions de la saison hors brouillon et hors annulées ; le nombre de compétitions annulées est affiché à titre informatif.
+- Participations effectives : inscriptions confirmées dont la présence est `PRESENT`, sur les séries de la saison ; le nombre de compétiteurs distincts ayant participé (comptés une seule fois) est affiché en plus.
+- Inscriptions et annulations : comptées par statut final (confirmées, annulées, total), sans ventilation par motif ; les annulations dues à une série ou une compétition annulée sont incluses. Une inscription remplacée lors d'un changement de série (annulée et dotée d'une inscription successeur) n'est comptée ni comme annulation ni dans le total.
+- Taux moyen de remplissage : moyenne simple, en pourcentage (une décimale), des ratios inscriptions confirmées / capacité, sur les séries non annulées des compétitions organisées de la saison (capacité nulle exclue) ; sans série éligible : non calculable (« — »), jamais de division par zéro.
+- Activité par saison : toutes les saisons (de la plus récente à la plus ancienne) avec compétitions organisées, inscriptions (mêmes définitions que ci-dessus) et participations effectives ; indépendante du filtre de saison.
+
 ## 15. Paramètres et contact
 
 La gestion sportive modifie :

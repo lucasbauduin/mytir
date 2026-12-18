@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\V1\SeasonCategoryRuleController;
 use App\Http\Controllers\Api\V1\SeasonController;
 use App\Http\Controllers\Api\V1\SeriesController;
 use App\Http\Controllers\Api\V1\ShootingRangeController;
+use App\Http\Controllers\Api\V1\StatsController;
 use App\Http\Controllers\Api\V1\UserAccountController;
 use App\Http\Controllers\Api\V1\UserCategoryController;
 use Illuminate\Support\Facades\Route;
@@ -121,6 +122,7 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
     });
 
     Route::middleware('role:SPORTS_MANAGEMENT')->group(function () {
+        Route::get('/stats', StatsController::class)->name('stats.index');
         Route::get('/seasons/resolve', [SeasonController::class, 'resolve'])->name('seasons.resolve');
         Route::get('/seasons', [SeasonController::class, 'index'])->name('seasons.index');
         Route::post('/seasons', [SeasonController::class, 'store'])->name('seasons.store');

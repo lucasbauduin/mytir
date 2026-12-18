@@ -12,6 +12,7 @@ use App\Contracts\RegistrationResultInspector;
 use App\Contracts\RegistrationSeriesChangedHandler;
 use App\Contracts\SeriesCancellationHandler;
 use App\Contracts\SeriesRegistrationInspector;
+use App\Policies\StatsPolicy;
 use App\Services\Club\ClubSettings;
 use App\Services\Competition\CancelCompetitionSeries;
 use App\Services\Competition\CompetitionCompletionRules;
@@ -26,6 +27,7 @@ use App\Services\Registration\NotifyRegistrationSeriesChanged;
 use App\Services\Registration\RegistrationInspector;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -56,6 +58,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::define('view-stats', [StatsPolicy::class, 'view']);
+
         Password::defaults(fn () => Password::min(12));
 
         RateLimiter::for('activation', fn (Request $request) => Limit::perMinute(

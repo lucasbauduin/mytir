@@ -18,6 +18,12 @@ class RegistrationPolicy
         return $actor->isSportsManagement() || $actor->is($competitor);
     }
 
+    /** Le compétiteur annule la sienne ; la gestion sportive annule celle d'un compétiteur. */
+    public function cancel(User $actor, Registration $registration): bool
+    {
+        return $actor->isSportsManagement() || $registration->user_id === $actor->id;
+    }
+
     public function view(User $actor, Registration $registration): bool
     {
         return $actor->isSportsManagement() || $registration->user_id === $actor->id;

@@ -81,7 +81,7 @@ Les entités créées par un gestionnaire gardent leur créateur historique.
 - Limitation progressive (paramètres de départ configurables dans `backend/config/auth_throttle.php`, non fixés par les décisions précédentes) : à partir de 5 échecs consécutifs pour un compte (20 pour une adresse IP), attente de 1, 5, 15 puis 30 minutes (plafond). Aucun blocage définitif ; les compteurs expirent après 24 h sans échec et un succès remet le compte à zéro.
 - La déconnexion après inactivité (30 min / 2 h) et le refus des comptes devenus non actifs sont appliqués côté serveur à chaque requête authentifiée.
 - Le premier gestionnaire est créé par la commande `mytir:create-first-manager` (décision validée).
-- Décision validée : l'annulation des inscriptions futures d'un compétiteur désactivé (§1.4, points 2 et 3) sera branchée en Phase 6 ; la Phase 2 fournit seulement un point d'extension appelé à la désactivation.
+- Décision validée : l'annulation des inscriptions futures d'un compétiteur désactivé (§1.4, points 2 et 3) a été branchée en Phase 6, lot B (§7.8) ; la Phase 2 fournit seulement un point d'extension appelé à la désactivation.
 - Décision validée : la récupération assistée de compte est hors Phase 2.
 
 ### 2.0.1 Mise en œuvre (Phase 2, lot C : profil, sessions, réauthentification)
@@ -265,7 +265,7 @@ Défauts retenus (proposés par l'agent, à confirmer par le propriétaire) :
 1. **Publication** : exige au moins une discipline associée. La publication n'envoie aucune annonce (l'annonce par e-mail est une opération distincte, Phase 8).
 2. **Retour en `DRAFT`** : refusé dès qu'une inscription existe (point d'extension `CompetitionRegistrationInspector`).
 3. **`FINISHED`** : les conditions de §8.3 portent sur séries, présences et résultats, qui n'existent qu'aux Phases 5 à 7. Le contrat `CompetitionCompletionInspector` les contrôlera ; la condition sur les séries est branchée au lot B de la Phase 5 (§6.3), celles sur présences et résultats le seront aux Phases 6 et 7. Aucune condition fondée sur les dates.
-4. **Annulation** : sans motif obligatoire. Elle ne supprime ni ne modifie aucune inscription ni aucun résultat. L'annulation des séries et des inscriptions confirmées (§5.4) est réalisée par `CompetitionCancellationHandler`, appelé dans la même transaction (séries : Phase 5 lot B, §6.3 ; inscriptions : Phase 6) ; notifications et e-mails relèvent de la Phase 8. Une compétition annulée non archivée reste visible des compétiteurs.
+4. **Annulation** : sans motif obligatoire. Elle ne supprime ni ne modifie aucune inscription ni aucun résultat. L'annulation des séries et des inscriptions confirmées (§5.4) est réalisée par `CompetitionCancellationHandler`, appelé dans la même transaction (séries : Phase 5 lot B, §6.3 ; inscriptions : Phase 6, lot B, §7.8) ; notifications et e-mails relèvent de la Phase 8. Une compétition annulée non archivée reste visible des compétiteurs.
 5. **Archivage** (`archived_at`) : uniquement depuis `FINISHED` ou `CANCELLED`, réversible par la gestion ; une compétition archivée est masquée des compétiteurs (404) et des listes par défaut de la gestion.
 6. **Suppression physique** : uniquement un brouillon sans inscription ni donnée historique (`CompetitionHistoryInspector` pour les séries à venir) ; ses liens avec les disciplines sont supprimés avec lui. La suppression est auditée (`COMPETITION_DELETED`).
 7. Aucune réauthentification n'est exigée (hors liste de §2.0.1).
@@ -407,7 +407,18 @@ Le contrôle de capacité et de chevauchement doit être fait au sein de la tran
 - Concurrence : transaction ; verrous `FOR UPDATE` dans l'ordre compétition, série, compétiteur, acquis avant toute lecture non verrouillante (sous REPEATABLE READ le snapshot est pris à la première lecture simple). Le verrou de compétition sérialise donc les inscriptions d'une même compétition. La contrainte unique en base est une seconde barrière (`REGISTRATION_DUPLICATE`).
 - Défauts validés : aucune limite du nombre de séries par compétiteur hors chevauchement ; pas de liste d'attente (hors V1) ; une réinscription après annulation crée une nouvelle ligne.
 - Audit : `REGISTRATION_CREATED` (auteur, compétiteur, série, compétition). Les e-mails et notifications (Phase 8) se branchent sur `RegistrationCreatedHandler`, neutre au lot A.
-- Les inscriptions d'une série annulée ne sont pas encore annulées automatiquement (lot B) ; `previous_registration_id` n'est renseigné qu'avec le changement de série (lot C).
+- `previous_registration_id` n'est renseigné qu'avec le changement de série (lot C).
+
+### 7.8 Mise en œuvre Phase 6, lot B (annulation et historique) — décisions
+
+- Endpoint : `POST /api/v1/registrations/{registration}/cancel`. Le compétiteur n'annule que ses propres inscriptions (404 sur celle d'un tiers) ; la gestion sportive annule n'importe laquelle. Motif : `USER_REQUEST` si l'inscrit annule lui-même, `MANAGEMENT_REQUEST` si la gestion annule. Le commentaire interne (facultatif) n'est accepté que de la gestion (422 pour un compétiteur) et n'est jamais exposé au compétiteur.
+- Codes 422 : `REGISTRATION_ALREADY_CANCELLED`, `REGISTRATION_NOT_OPEN` (compétition hors `REGISTRATIONS_OPEN`). Hors ouverture, l'annulation par la gestion passe par la correction exceptionnelle (lot C) ; un compétiteur peut annuler une série déjà commencée tant que la compétition est `REGISTRATIONS_OPEN`.
+- Effets : ligne conservée en `CANCELLED` (auteur, date, motif, commentaire), place libérée immédiatement, réinscription possible (nouvelle ligne). Audit `REGISTRATION_CANCELLED` (le commentaire interne figure dans `new_values`, réservé à la gestion).
+- Concurrence : transaction ; verrous dans l'ordre compétition, série, compétiteur, inscription ; contrôles après les verrous.
+- Cascades dans la transaction de l'opération parente : `SeriesCancellationHandler` (motif `SERIES_CANCELLED`), `CompetitionCancellationHandler` (motif `COMPETITION_CANCELLED`) ; l'auteur est le gestionnaire, l'origine affichée au compétiteur est « Système ». Aucune réinscription automatique.
+- Désactivation d'un compétiteur (décision Phase 2) : annulation des inscriptions confirmées « futures », c'est-à-dire dont la série n'est pas annulée, dont le début est strictement postérieur à l'instant courant et dont la compétition n'est ni `FINISHED` ni `CANCELLED` ; motif `MANAGEMENT_REQUEST`. Le verrou utilisateur déjà posé par la désactivation sérialise les nouvelles inscriptions ; les inscriptions sont verrouillées par identifiant.
+- Historique : `GET /api/v1/me/registrations/history` (compétiteur, strictement le sien, sans commentaire interne ni identité du gestionnaire), `GET /api/v1/series/{series}/registrations/history` et `GET /api/v1/users/{user}/registrations/history` (gestion sportive, avec auteur et commentaire interne). Contenu : inscriptions annulées incluses, chronologie inscription / annulation avec origine et motif. Changements de série (lot C) et résultats (Phase 7) s'y ajouteront.
+- Les notifications et e-mails (gestion lors d'une annulation par un compétiteur, compétiteurs touchés par les cascades) restent en Phase 8 via `RegistrationCancelledHandler`, neutre.
 
 ## 8. Présences et résultats
 

@@ -15,6 +15,7 @@ class Registration extends Model
     /** @use HasFactory<RegistrationFactory> */
     use HasFactory, HasUuids;
 
+    // L'annulation (auteur, date, motif, commentaire) est posée par RegistrationCancellation.
     protected $fillable = ['user_id', 'series_id', 'status', 'attendance_status'];
 
     protected function casts(): array
@@ -52,6 +53,12 @@ class Registration extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function canceller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
     }
 
     /** @return BelongsTo<self, $this> */

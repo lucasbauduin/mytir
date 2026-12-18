@@ -3,17 +3,20 @@
 namespace App\Services\Competition;
 
 use App\Contracts\CompetitionCancellationHandler;
+use App\Enums\RegistrationCancellationReason;
 use App\Models\Competition;
 use App\Models\Series;
 use App\Models\User;
+use App\Services\Registration\RegistrationCancellation;
 
 /**
- * Annulation d'une compétition : annule ses séries dans la même transaction (REGLES_METIER §5.4).
- * Ne touche ni aux inscriptions ni aux résultats. Ordre de verrouillage : compétition, puis séries par id.
+ * Annulation d'une compétition : annule ses séries puis leurs inscriptions confirmées (motif COMPETITION_CANCELLED)
+ * dans la même transaction (REGLES_METIER §5.4). Ne supprime aucune inscription et ne touche pas aux résultats.
+ * Ordre de verrouillage : compétition, séries par id, puis inscriptions par id.
  */
 class CancelCompetitionSeries implements CompetitionCancellationHandler
 {
-    public function __construct(private readonly SeriesCancellation $cancellation) {}
+    public function __construct(private readonly SeriesCancellation $cancellation, private readonly RegistrationCancellation $registrations) {}
 
     public function cancel(User $actor, Competition $competition): void
     {
@@ -25,6 +28,9 @@ class CancelCompetitionSeries implements CompetitionCancellationHandler
             ->get();
 
         foreach ($series as $item) {
+            $this->registrations->cancelConfirmedOfSeries(
+                $item, $actor, RegistrationCancellationReason::CompetitionCancelled, 'Annulation d\'une inscription du fait de l\'annulation de la compétition.',
+            );
             $this->cancellation->cancel($actor, $item, 'Annulation d\'une série du fait de l\'annulation de la compétition.');
         }
     }

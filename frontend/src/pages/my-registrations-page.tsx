@@ -1,4 +1,5 @@
 import { Card, CardContent, CardTitle } from '@/components/ui/card'
+import { MyRegistrationHistory } from '@/features/registrations/registration-history'
 import { MyRegistrations } from '@/features/registrations/my-registrations'
 
 export function MyRegistrationsPage() {
@@ -9,6 +10,12 @@ export function MyRegistrationsPage() {
         <CardTitle>Mes séries</CardTitle>
         <CardContent>
           <MyRegistrations />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardTitle>Mon historique</CardTitle>
+        <CardContent>
+          <MyRegistrationHistory />
         </CardContent>
       </Card>
     </main>

@@ -1926,6 +1926,116 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
+  /registrations/{registration}/cancel:
+    post:
+      tags: [Inscriptions]
+      summary: Annule une inscription
+      description: |
+        `COMPETITOR` : annule uniquement la sienne (motif `USER_REQUEST`, `comment` interdit) ; l'inscription d'un tiers donne 404. `SPORTS_MANAGEMENT` : annule celle d'un compétiteur (motif `MANAGEMENT_REQUEST`, `comment` interne facultatif, jamais exposé au compétiteur). Uniquement lorsque la compétition est `REGISTRATIONS_OPEN` (hors ouverture : correction exceptionnelle, hors lot B). La place est libérée immédiatement, la ligne est conservée en `CANCELLED` ; une réinscription crée une nouvelle ligne. Transaction avec verrous (compétition, série, compétiteur, inscription). Audit `REGISTRATION_CANCELLED`. Codes 422 (champ `code`) : `REGISTRATION_ALREADY_CANCELLED`, `REGISTRATION_NOT_OPEN`.
+      parameters:
+        - { name: registration, in: path, required: true, schema: { type: string, format: uuid } }
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegistrationCancelRequest' }
+      responses:
+        '200':
+          description: Inscription annulée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegistrationEnvelope' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404':
+          description: Inscription introuvable ou appartenant à un autre compétiteur.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Règle métier violée (champ `code`) ou validation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+  /me/registrations/history:
+    get:
+      tags: [Inscriptions]
+      summary: Mon historique d'inscriptions
+      description: |
+        Inscriptions de l'utilisateur authentifié uniquement, annulées incluses, plus récentes d'abord, avec leur chronologie (`events` : date, origine `COMPETITOR`, `SPORTS_MANAGEMENT` ou `SYSTEM`, motif). N'expose ni le commentaire interne ni l'identité d'un gestionnaire.
+      parameters:
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Page d'inscriptions (annulées incluses) avec chronologie.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegistrationHistoryList' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+  /series/{series}/registrations/history:
+    get:
+      tags: [Inscriptions]
+      summary: Historique des inscriptions d'une série (gestion sportive)
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Toutes les inscriptions de la série, annulées incluses, avec motif, auteur de l'annulation et commentaire interne.
+      parameters:
+        - { name: series, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Page d'inscriptions (annulées incluses) avec chronologie.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegistrationHistoryList' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+  /users/{user}/registrations/history:
+    get:
+      tags: [Inscriptions]
+      summary: Historique des inscriptions d'un compétiteur (gestion sportive)
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Toutes les inscriptions du compétiteur, annulées incluses, avec motif, auteur de l'annulation et commentaire interne.
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Page d'inscriptions (annulées incluses) avec chronologie.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegistrationHistoryList' }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
   /registrations:
     get:
       tags: [Inscriptions]
@@ -2504,7 +2614,7 @@ components:
         attendance_status: { type: string, enum: [NOT_RECORDED, PRESENT, ABSENT] }
         created_at: { type: string, format: date-time }
         cancelled_at: { type: string, format: date-time, nullable: true }
-        cancellation_reason: { type: string, nullable: true }
+        cancellation_reason: { type: string, nullable: true, enum: [USER_REQUEST, MANAGEMENT_REQUEST, SERIES_CANCELLED, COMPETITION_CANCELLED] }
         series:
           type: object
           properties:
@@ -2523,6 +2633,7 @@ components:
               properties:
                 id: { type: string, format: uuid }
                 name: { type: string }
+                status: { type: string, description: 'Statut de la compétition (annulation normale : REGISTRATIONS_OPEN)' }
         competitor:
           type: object
           description: Gestion uniquement
@@ -2531,6 +2642,15 @@ components:
             first_name: { type: string }
             last_name: { type: string }
         created_by: { type: string, format: uuid, description: 'Gestion uniquement (auteur de la création)' }
+        cancelled_by:
+          type: object
+          nullable: true
+          description: Gestion uniquement (auteur de l'annulation)
+          properties:
+            id: { type: string, format: uuid }
+            first_name: { type: string }
+            last_name: { type: string }
+        cancellation_comment: { type: string, nullable: true, description: 'Gestion uniquement (commentaire interne)' }
     RegistrationEnvelope:
       type: object
       properties:
@@ -2540,6 +2660,30 @@ components:
       properties:
         data: { type: array, items: { $ref: '#/components/schemas/Registration' } }
         meta: { type: object, description: "Pagination Laravel (current_page, per_page, total)" }
+    RegistrationHistoryList:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/Registration'
+              - type: object
+                properties:
+                  events:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        type: { type: string, enum: [REGISTERED, CANCELLED] }
+                        at: { type: string, format: date-time }
+                        origin: { type: string, enum: [COMPETITOR, SPORTS_MANAGEMENT, SYSTEM] }
+                        reason: { type: string, enum: [USER_REQUEST, MANAGEMENT_REQUEST, SERIES_CANCELLED, COMPETITION_CANCELLED] }
+        meta: { type: object, description: "Pagination Laravel (current_page, per_page, total)" }
+    RegistrationCancelRequest:
+      type: object
+      properties:
+        comment: { type: string, maxLength: 1000, nullable: true, description: 'Commentaire interne, réservé à SPORTS_MANAGEMENT (interdit pour un compétiteur)' }
     RegistrationCreateRequest:
       type: object
       properties:

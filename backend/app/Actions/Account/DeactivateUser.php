@@ -41,7 +41,7 @@ class DeactivateUser
             $this->sessions->forUser($user);
 
             if ($user->role === Role::Competitor) {
-                $this->hooks->run($user);
+                $this->hooks->run($user, $actor);
             }
 
             AuditLog::create([

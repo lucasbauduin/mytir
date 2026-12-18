@@ -11,6 +11,7 @@ const messages: Record<string, string> = {
   REGISTRATION_SERIES_CANCELLED: 'Cette série est annulée.',
   REGISTRATION_DUPLICATE: 'Le compétiteur est déjà inscrit à cette série.',
   REGISTRATION_SERIES_FULL: 'La capacité de cette série est atteinte.',
+  REGISTRATION_ALREADY_CANCELLED: 'Cette inscription est déjà annulée.',
   REGISTRATION_OVERLAP:
     'Le compétiteur est déjà inscrit à une série qui chevauche celle-ci.',
 }

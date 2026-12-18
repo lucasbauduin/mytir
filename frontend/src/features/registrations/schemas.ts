@@ -1,10 +1,47 @@
 import { z } from 'zod'
 
+const reasons = [
+  'USER_REQUEST',
+  'MANAGEMENT_REQUEST',
+  'SERIES_CANCELLED',
+  'COMPETITION_CANCELLED',
+] as const
+
+export const reasonLabels = {
+  USER_REQUEST: 'Demande du compétiteur',
+  MANAGEMENT_REQUEST: 'Demande de la gestion sportive',
+  SERIES_CANCELLED: 'Série annulée',
+  COMPETITION_CANCELLED: 'Compétition annulée',
+} as const
+
+export const originLabels = {
+  COMPETITOR: 'Compétiteur',
+  SPORTS_MANAGEMENT: 'Gestion sportive',
+  SYSTEM: 'Système',
+} as const
+
 export const registrationSchema = z.object({
   id: z.string(),
   status: z.enum(['CONFIRMED', 'CANCELLED']),
   attendance_status: z.enum(['NOT_RECORDED', 'PRESENT', 'ABSENT']),
   created_at: z.string(),
+  cancelled_at: z.string().nullable().optional(),
+  cancellation_reason: z.enum(reasons).nullable().optional(),
+  cancellation_comment: z.string().nullable().optional(),
+  cancelled_by: z
+    .object({ id: z.string(), first_name: z.string(), last_name: z.string() })
+    .nullable()
+    .optional(),
+  events: z
+    .array(
+      z.object({
+        type: z.enum(['REGISTERED', 'CANCELLED']),
+        at: z.string(),
+        origin: z.enum(['COMPETITOR', 'SPORTS_MANAGEMENT', 'SYSTEM']),
+        reason: z.enum(reasons).optional(),
+      }),
+    )
+    .optional(),
   series: z.object({
     id: z.string(),
     date: z.string(),
@@ -12,7 +49,11 @@ export const registrationSchema = z.object({
     end_time: z.string(),
     is_cancelled: z.boolean(),
     discipline: z.object({ id: z.string(), name: z.string() }),
-    competition: z.object({ id: z.string(), name: z.string() }),
+    competition: z.object({
+      id: z.string(),
+      name: z.string(),
+      status: z.string().optional(),
+    }),
   }),
   competitor: z
     .object({ id: z.string(), first_name: z.string(), last_name: z.string() })

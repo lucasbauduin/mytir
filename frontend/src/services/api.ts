@@ -132,11 +132,14 @@ export async function apiDeleteEmpty(path: string): Promise<void> {
   await request('DELETE', path)
 }
 
-/** Téléchargement d'un fichier binaire (PDF) ; les erreurs JSON sont converties en ApiError. */
-export async function apiGetBlob(path: string): Promise<Blob> {
+/** Téléchargement d'un fichier binaire (PDF, CSV, XLSX) ; les erreurs JSON sont converties en ApiError. */
+export async function apiGetBlob(
+  path: string,
+  accept = 'application/pdf',
+): Promise<Blob> {
   const response = await fetch(`${baseUrl}${path}`, {
     method: 'GET',
-    headers: { Accept: 'application/pdf, application/json' },
+    headers: { Accept: `${accept}, application/json` },
     credentials: 'same-origin',
   })
   if (!response.ok) {

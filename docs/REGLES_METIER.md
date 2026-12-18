@@ -600,6 +600,18 @@ Les inscriptions annulées sont exclues par défaut, avec possibilité de les in
 
 Feuille d'émargement par série : nom, prénom, licence, discipline, série, date/heure et colonne de signature/présence. Exclure les inscriptions annulées.
 
+Décisions du lot A (Phase 11) :
+- `GET /api/v1/registrations/export?format=csv|xlsx`, réservé à `SPORTS_MANAGEMENT` (401 anonyme, 403 compétiteur), limité à 10 requêtes par minute et par utilisateur.
+- Filtres identiques à ceux de la liste de gestion (compétition, discipline, série, nom, prénom), appliqués par le même code (`RegistrationFilters`). Sans filtre : toutes les inscriptions. Pas d'export par catégorie, ni de résultats ou de statistiques (hors V1).
+- Inscriptions annulées exclues par défaut ; `include_cancelled=true` les inclut et ajoute la colonne `Statut` (`Confirmée` ou `Annulée`). Les inscriptions des comptes désactivés figurent comme dans la liste de gestion.
+- Colonnes identiques en CSV et XLSX : Nom, Prénom, Licence FFTir (vide si absente), Compétition, Discipline, Série (`jj/mm/aaaa HH:MM-HH:MM`). Tri par date et heure de série, nom, prénom. Une sélection vide produit un fichier d'en-tête seul.
+- CSV : UTF-8 avec BOM, séparateur `;`, fins de ligne CRLF (Excel FR). XLSX : toutes les cellules sont du texte.
+- Injection de formules : toute valeur débutant par `=`, `+`, `-`, `@`, tabulation ou retour chariot est préfixée d'une apostrophe, en CSV et en XLSX.
+- Génération en flux, lecture de la base par lots de 500, aucun fichier d'export conservé (le XLSX utilise un dossier temporaire système le temps de la génération, supprimé à la fermeture). En-têtes : `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, nom de fichier neutre `inscriptions-AAAAMMJJ.csv|xlsx`.
+- Chaque export est journalisé (`REGISTRATIONS_EXPORTED`, acteur = gestionnaire, sans sujet : absent de « Mon historique ») avec format, filtres appliqués, `include_cancelled` et nombre de lignes. Le journal d'audit affiche le code d'action tel quel.
+- Interface : boutons « Exporter en CSV / XLSX » et case « Inclure les inscriptions annulées » sur la liste des inscriptions, reprenant les filtres affichés.
+- La feuille d'émargement imprimable reste à livrer dans un lot ultérieur de la Phase 11.
+
 ## 13. Mon historique
 
 Le compétiteur voit une rubrique personnelle distincte du journal d'audit complet.

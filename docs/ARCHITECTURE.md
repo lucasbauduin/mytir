@@ -287,8 +287,7 @@ Laravel Filesystem avec stockage local en V1, abstraction compatible S3 pour év
 
 Prévoir des composants de génération distincts :
 - PDF de l'historique personnel : bibliothèque `dompdf/dompdf` 3.x (PHP pur, LGPL-2.1, sans service externe), police DejaVu Sans embarquée, ressources distantes, PHP et JavaScript désactivés, rendu Blade échappé, document généré en mémoire et jamais écrit sur disque. Mise en page en blocs (et non en tableau) pour limiter la mémoire de dompdf (environ 15 Ko par événement) ; lecture de la base par lots de 500.
-- CSV des inscriptions.
-- XLSX des inscriptions.
+- CSV et XLSX des inscriptions (`RegistrationExporter`, `GET /api/v1/registrations/export`) : XLSX avec `openspout/openspout` 4.x (PHP pur, MIT, compatible PHP 8.4, écriture en flux, sans service externe), CSV natif (UTF-8 avec BOM, `;`) ; lecture de la base par lots de 500, sortie en flux, aucun fichier conservé (dossier temporaire système le temps de la génération XLSX) ; neutralisation des formules ; limitation à 10 requêtes par minute ; export audité (`REGISTRATIONS_EXPORTED`).
 - Feuille d'émargement imprimable.
 
 Les exports doivent respecter strictement les permissions et ne jamais inclure les données d'autres compétiteurs dans l'export personnel.

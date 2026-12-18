@@ -72,6 +72,8 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('history-export', fn (Request $request) => Limit::perMinute(10)->by('history-export:'.$request->user()?->id));
 
+        RateLimiter::for('registrations-export', fn (Request $request) => Limit::perMinute(10)->by('registrations-export:'.$request->user()?->id));
+
         RateLimiter::for('password-reset', fn (Request $request) => [
             Limit::perMinute((int) config('account.throttle.password_reset_per_minute'))->by('reset-ip:'.$request->ip()),
             Limit::perMinute((int) config('account.throttle.password_reset_per_email_per_minute'))

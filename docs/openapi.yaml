@@ -2620,6 +2620,49 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
+  /registrations/export:
+    get:
+      tags: [Inscriptions]
+      summary: Export CSV ou XLSX des inscriptions (gestion sportive)
+      description: |
+        Réservé à `SPORTS_MANAGEMENT`. Mêmes filtres que la liste (compétition, discipline, série, nom, prénom) ; les inscriptions annulées sont exclues sauf `include_cancelled=true`, qui ajoute la colonne `Statut`. Colonnes : Nom, Prénom, Licence FFTir, Compétition, Discipline, Série (`jj/mm/aaaa HH:MM-HH:MM`), triées par date de série, nom, prénom. CSV : UTF-8 avec BOM, séparateur `;`, fins de ligne CRLF. Les valeurs débutant par `=`, `+`, `-`, `@`, tabulation ou retour chariot sont préfixées d'une apostrophe (injection de formules). Généré en flux, lu par lots de 500, jamais conservé ; `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, nom de fichier neutre `inscriptions-AAAAMMJJ.csv|xlsx`. Limité à 10 requêtes par minute et par utilisateur. Chaque export est journalisé (`REGISTRATIONS_EXPORTED` : format, filtres appliqués, `include_cancelled`, nombre de lignes), sans sujet : absent de « Mon historique ».
+      parameters:
+        - { name: format, in: query, required: true, schema: { type: string, enum: [csv, xlsx] } }
+        - { name: competition_id, in: query, schema: { type: string, format: uuid } }
+        - { name: discipline_id, in: query, schema: { type: string, format: uuid } }
+        - { name: series_id, in: query, schema: { type: string, format: uuid } }
+        - { name: last_name, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: first_name, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: include_cancelled, in: query, schema: { type: boolean, default: false } }
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Fichier d'export.
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        '401':
+          description: Non authentifié ou session expirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '403':
+          description: Rôle insuffisant (`SPORTS_MANAGEMENT` requis).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '422':
+          description: Format absent ou invalide, ou filtre invalide.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationOrCodedError' }
+        '429':
+          description: Trop de demandes d'export.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
   /competitions/{competition}/status:
     post:
       tags: [Compétitions]

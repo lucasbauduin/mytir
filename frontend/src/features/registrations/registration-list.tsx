@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { CancelRegistration } from '@/features/registrations/cancel-registration'
+import { ExportRegistrations } from '@/features/registrations/export-registrations'
 import { ChangeRegistration } from '@/features/registrations/change-registration'
 import { apiErrorMessage } from '@/features/account/api-error-message'
 import { useCompetitions } from '@/features/competitions/use-competitions'
@@ -114,6 +115,7 @@ export function RegistrationList() {
           onChange={(event) => change({ first_name: event.target.value })}
         />
       </div>
+      <ExportRegistrations filters={filters} />
 
       {registrations.isPending && <p role="status">Chargement…</p>}
       {registrations.isError && (

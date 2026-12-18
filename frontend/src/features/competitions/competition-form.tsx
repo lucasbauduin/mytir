@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { apiErrorMessage } from '@/features/account/api-error-message'
 import { FormField } from '@/features/account/form-field'
+import { lifecycleErrorMessage } from '@/features/competitions/lifecycle-errors'
 import {
   competitionFormSchema,
   type Competition,
@@ -150,7 +151,7 @@ export function CompetitionForm({
       )}
       {save.isError && (
         <p role="alert" className="text-destructive text-sm">
-          {apiErrorMessage(save.error)}
+          {lifecycleErrorMessage(save.error)}
         </p>
       )}
       {save.isSuccess && competition && <p role="status">Enregistré.</p>}

@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\ProfileSecurityController;
 use App\Http\Controllers\Api\V1\SeasonCategoryRuleController;
 use App\Http\Controllers\Api\V1\SeasonController;
+use App\Http\Controllers\Api\V1\SeriesController;
 use App\Http\Controllers\Api\V1\ShootingRangeController;
 use App\Http\Controllers\Api\V1\UserAccountController;
 use App\Http\Controllers\Api\V1\UserCategoryController;
@@ -65,7 +66,11 @@ Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
 
     Route::get('/competitions', [CompetitionController::class, 'index'])->name('competitions.index');
     Route::get('/competitions/{competition}', [CompetitionController::class, 'show'])->name('competitions.show');
+    Route::get('/competitions/{competition}/series', [SeriesController::class, 'index'])->name('series.index');
+    Route::get('/series/{series}', [SeriesController::class, 'show'])->name('series.show');
     Route::middleware('role:SPORTS_MANAGEMENT')->group(function () {
+        Route::post('/competitions/{competition}/series', [SeriesController::class, 'store'])->name('series.store');
+        Route::patch('/series/{series}', [SeriesController::class, 'update'])->name('series.update');
         Route::post('/competitions', [CompetitionController::class, 'store'])->name('competitions.store');
         Route::patch('/competitions/{competition}', [CompetitionController::class, 'update'])->name('competitions.update');
         Route::post('/competitions/{competition}/status', [CompetitionController::class, 'changeStatus'])->name('competitions.status');

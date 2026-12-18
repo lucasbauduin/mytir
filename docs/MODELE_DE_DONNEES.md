@@ -237,6 +237,12 @@ Contraintes :
 - Une série avec inscriptions historiques n'est pas supprimable.
 - Une série avec inscriptions confirmées ne peut pas changer de date ou d'horaire ; elle doit être annulée et remplacée.
 
+Mise en œuvre (Phase 5, lot A) :
+- Table `series` avec `CHECK (capacity >= 1)` et `CHECK (start_time < end_time)` (vérifiés sur MariaDB 12.3) ; clés étrangères en `RESTRICT` ; index `(competition_discipline_id, date, start_time)`.
+- Le non-chevauchement, la date dans la compétition et le verrouillage des horaires sont contrôlés côté serveur dans une transaction (compétition verrouillée `FOR UPDATE`), non par contrainte SQL.
+- Une compétition ou un lien `competition_disciplines` ayant des séries ne peut pas être supprimé ; la discipline retirée d'une compétition doit être sans série.
+- Les heures sont exposées au format `HH:MM`.
+
 Si les séries traversant minuit devaient être autorisées un jour, remplacer le modèle date + heures par des `starts_at` / `ends_at` en DATETIME. Ce cas n'est pas prévu actuellement.
 
 ### 3.11 `registrations`

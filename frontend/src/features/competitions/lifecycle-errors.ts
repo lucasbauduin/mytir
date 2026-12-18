@@ -15,7 +15,11 @@ const messages: Record<string, string> = {
   COMPETITION_ALREADY_ARCHIVED: 'Cette compétition est déjà archivée.',
   COMPETITION_NOT_ARCHIVED: 'Cette compétition n’est pas archivée.',
   COMPETITION_DELETE_NOT_ALLOWED:
-    'Seul un brouillon sans inscription ni historique peut être supprimé.',
+    'Seul un brouillon sans inscription, série ni historique peut être supprimé.',
+  COMPETITION_DISCIPLINE_HAS_SERIES:
+    'Cette discipline ne peut pas être retirée : des séries y sont rattachées.',
+  COMPETITION_DATES_EXCLUDE_SERIES:
+    'Les nouvelles dates excluent des séries existantes.',
 }
 
 export function lifecycleErrorMessage(error: unknown): string {

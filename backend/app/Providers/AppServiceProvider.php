@@ -12,6 +12,7 @@ use App\Contracts\RegistrationResultInspector;
 use App\Contracts\RegistrationSeriesChangedHandler;
 use App\Contracts\SeriesCancellationHandler;
 use App\Contracts\SeriesRegistrationInspector;
+use App\Models\DisabledPersonalAccessToken;
 use App\Policies\StatsPolicy;
 use App\Services\Club\ClubSettings;
 use App\Services\Competition\CancelCompetitionSeries;
@@ -31,6 +32,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -60,6 +62,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::define('view-stats', [StatsPolicy::class, 'view']);
 
+        Sanctum::usePersonalAccessTokenModel(DisabledPersonalAccessToken::class);
+
         Password::defaults(fn () => Password::min(12));
 
         RateLimiter::for('activation', fn (Request $request) => Limit::perMinute(
@@ -73,6 +77,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('history-export', fn (Request $request) => Limit::perMinute(10)->by('history-export:'.$request->user()?->id));
 
         RateLimiter::for('registrations-export', fn (Request $request) => Limit::perMinute(10)->by('registrations-export:'.$request->user()?->id));
+
+        RateLimiter::for('api', fn (Request $request) => $request->routeIs('registrations.export', 'me.history.export')
+            ? Limit::none()
+            : Limit::perMinute((int) config('account.throttle.api_per_minute'))->by('api:'.($request->user()?->id ?? $request->ip())));
 
         RateLimiter::for('password-reset', fn (Request $request) => [
             Limit::perMinute((int) config('account.throttle.password_reset_per_minute'))->by('reset-ip:'.$request->ip()),

@@ -8,6 +8,11 @@ info:
     d'écriture, appeler `GET /auth/csrf-cookie`, puis renvoyer le cookie `XSRF-TOKEN`
     dans l'en-tête `X-XSRF-TOKEN`. Le cookie de session est `HttpOnly`.
     Les erreurs de validation suivent le format Laravel (`message`, `errors`).
+    Toutes les réponses portent des en-têtes de sécurité (`X-Content-Type-Options: nosniff`,
+    `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, CSP restrictive) et, pour les
+    réponses authentifiées ou refusées, `Cache-Control: no-store, private`. Les routes
+    authentifiées sont limitées à 120 requêtes par minute et par utilisateur (429 avec
+    `Retry-After`), hors exports qui ont leur propre limite.
 servers:
   - url: /api/v1
 tags:

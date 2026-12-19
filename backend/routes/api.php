@@ -53,7 +53,7 @@ Route::prefix('auth')->group(function () {
         ->middleware('throttle:password-reset')->name('auth.reset-password');
 });
 
-Route::middleware(['auth:sanctum', 'session.policy'])->group(function () {
+Route::middleware(['auth:sanctum', 'session.policy', 'throttle:api'])->group(function () {
     Route::get('/me', MeController::class)->name('me');
     Route::patch('/me', [MeController::class, 'update'])->name('me.update');
     Route::post('/me/password', [ProfileSecurityController::class, 'changePassword'])->name('me.password');

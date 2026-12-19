@@ -230,8 +230,8 @@ Découpage en 4 lots. **Lot A (infrastructure e-mail et notifications internes) 
 - [x] Exports XLSX (lot A).
 - [x] Feuilles d'émargement : vérifiées et mise en page d'impression (lot B).
 - [x] Vérification responsive : menu mobile, tableaux défilables, cibles tactiles (lot B ; rendu navigateur non vérifié automatiquement, aucun navigateur disponible dans la session).
-- Tests de sécurité.
-- Tests de charge ciblés sur inscriptions.
+- [x] Tests de sécurité (lot C : `backend/tests/Security`).
+- [x] Tests de charge ciblés sur inscriptions (lot C : `backend/tests/Concurrency/RegistrationLoadTest.php`, multi-processus sur MariaDB).
 - Documentation API et exploitation.
 - Préparation production.
 

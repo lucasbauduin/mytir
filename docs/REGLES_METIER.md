@@ -253,7 +253,7 @@ Défauts proposés, à confirmer :
 7. Archivées exclues par défaut côté gestion (`archived=exclude|include|only`).
 8. Tri par `start_date` décroissante.
 
-Limite connue : la sérialisation concurrente (ordre de verrouillage saison → stand → disciplines) est vérifiée par l'ordre des requêtes `FOR UPDATE`, car les tests sous `RefreshDatabase` ne permettent pas deux connexions réellement concurrentes.
+Limite connue : la sérialisation concurrente des saisons (ordre de verrouillage saison → stand → disciplines) est vérifiée par l'ordre des requêtes `FOR UPDATE`, car les tests sous `RefreshDatabase` ne permettent pas deux connexions réellement concurrentes. Les inscriptions, annulations et changements de série, eux, sont validés par des tests multi-processus sur MariaDB réelle (voir §7.6).
 
 ### 5.7 Mise en œuvre Phase 4, lot B (cycle de vie)
 
@@ -398,6 +398,8 @@ Une correction exceptionnelle par la gestion sportive est possible avec confirma
 Toute création, annulation ou modification est transactionnelle et protégée contre les accès concurrents.
 
 Le contrôle de capacité et de chevauchement doit être fait au sein de la transaction avec verrous adaptés. Les opérations concurrentes d'un même compétiteur doivent être sérialisées pour éviter deux réservations incompatibles.
+
+Vérification (Phase 11, lot C) : `tests/Concurrency` lance de vrais processus PHP simultanés sur MariaDB (hors `RefreshDatabase`, avec `migrate:fresh`). `RegistrationLoadTest` fait s'inscrire ~100 tentatives en même temps sur des séries de capacités 5, 3, 1 et 4, 3, 2 (doublons et séries qui se chevauchent compris) et vérifie : exactement K inscriptions `CONFIRMED` sur les séries saturées, jamais plus que la capacité, aucun doublon compétiteur/série, aucun chevauchement confirmé, seules les refus métier `REGISTRATION_SERIES_FULL`, `REGISTRATION_DUPLICATE` et `REGISTRATION_OVERLAP`, aucune erreur technique (deadlock ou délai de verrou). Aucun deadlock n'ayant été observé, aucune relance automatique n'est implémentée. Aucun quota n'étant défini dans les règles, aucun n'est contrôlé.
 
 ### 7.7 Mise en œuvre Phase 6, lot A (inscription) — décisions
 

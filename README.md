@@ -6,7 +6,7 @@ MyTir permet à la gestion sportive d'administrer les compétiteurs, les compét
 
 ## État du projet
 
-Ce dépôt contient la documentation de référence et le socle technique de la Phase 1 (backend Laravel, frontend React, Docker Compose, CI), sans fonctionnalité métier. Les choix décrits ici doivent guider l'implémentation. Lorsqu'une règle reste à préciser, ne pas inventer de comportement : consigner la question et demander une décision.
+Les Phases 0 à 11 de la feuille de route sont réalisées : la V1 est prête pour validation finale par le propriétaire (voir `docs/ROADMAP.md`, section « Points ouverts restants »). Les choix décrits ici doivent guider l'implémentation. Lorsqu'une règle reste à préciser, ne pas inventer de comportement : consigner la question et demander une décision.
 
 ## Stack cible
 
@@ -33,10 +33,13 @@ mytir/
 ├── backend/
 ├── frontend/
 ├── docs/
+│   ├── API.md
 │   ├── ARCHITECTURE.md
+│   ├── EXPLOITATION.md
 │   ├── MODELE_DE_DONNEES.md
 │   ├── REGLES_METIER.md
-│   └── ROADMAP.md
+│   ├── ROADMAP.md
+│   └── openapi.yaml
 ├── AGENTS.md
 ├── compose.yaml
 └── README.md
@@ -107,6 +110,9 @@ Les variables attendues comprennent notamment :
 - Paramètres d'envoi d'e-mails.
 - Paramètres de session et cookies (`SESSION_DRIVER=database`, `SESSION_SAME_SITE`, `SESSION_SECURE_COOKIE=true` en production) et origines du frontend autorisées pour Sanctum (`SANCTUM_STATEFUL_DOMAINS`).
 - Configuration des queues et du stockage.
+- Proxys de confiance (`TRUSTED_PROXIES`) derrière un reverse proxy.
+
+Production : partir de `backend/.env.production.example` (le `backend/.env.example` est réservé au développement) et suivre `docs/EXPLOITATION.md` (déploiement, mise à jour, sauvegarde et restauration, checklist). `APP_DEBUG=false` et `SESSION_SECURE_COOKIE=true` y sont obligatoires. Le `compose.yaml` et les Dockerfiles ne servent qu'au développement local.
 
 Les fichiers `.env.example` ne doivent contenir que des valeurs fictives ou non sensibles.
 
@@ -137,15 +143,10 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) exécute ces contrôles sur ch
 
 ## Conventions Git
 
-Branches principales :
+- `main` : branche d'intégration et de référence des versions validées.
+- Branches de travail : `feat/*` (fonctionnalités et lots), `fix/*`, `docs/*`.
 
-- `main` : versions validées.
-- `develop` : intégration.
-- `feature/*` : développements fonctionnels.
-
-Les changements sont proposés par Pull Request vers `develop`. Une version validée est ensuite intégrée à `main`.
-
-> Point à trancher : la PR du lot A de la Phase 2 cible `main` sur instruction du propriétaire, ce qui contredit cette convention (aucune modification de la règle ici).
+Les changements sont proposés par Pull Request vers `main`, qui doit avoir une CI entièrement verte avant fusion. La branche `develop` n'est plus utilisée (décision du propriétaire).
 
 ## Documentation
 
@@ -153,7 +154,8 @@ Les changements sont proposés par Pull Request vers `develop`. Une version vali
 - [Modèle de données](docs/MODELE_DE_DONNEES.md)
 - [Règles métier](docs/REGLES_METIER.md)
 - [Roadmap](docs/ROADMAP.md)
-- [API OpenAPI](docs/openapi.yaml)
+- [API OpenAPI](docs/openapi.yaml) et [guide d'utilisation de l'API](docs/API.md)
+- [Exploitation et mise en production](docs/EXPLOITATION.md)
 - [Instructions Copilot / agents](AGENTS.md)
 
 ## Décisions et ambiguïtés

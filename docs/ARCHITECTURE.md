@@ -317,7 +317,7 @@ Mesures vérifiées par des tests automatisés (Phase 11, lot C, `backend/tests/
 - Matrice d'autorisation : un test énumère toutes les routes `/api/v1` et échoue si l'une n'est pas classée explicitement (publique, authentifiée, gestion sportive) ; anonyme → 401, compte invité ou désactivé → 401, compétiteur sur route de gestion → 403 (même pour une ressource inexistante), gestion sportive → accès. Les middlewares `session.policy` et `role:` sont prioritaires sur la résolution des modèles (`prependToPriorityList`) : sans cela, une ressource inconnue renvoyait 404 au lieu de 403/401 (oracle d'existence).
 - IDOR : les ressources d'un autre compte (UUID) renvoient 403/404 et ne sont jamais modifiées ; les listes personnelles ne contiennent aucune donnée tierce.
 - Fuites de données : aucune clé sensible (mot de passe, hash, jeton, identifiants internes, identité des gestionnaires pour les compétiteurs) dans les réponses ; connexion et mot de passe oublié indiscernables selon l'existence du compte ; aucun secret ni e-mail soumis dans les logs applicatifs.
-- En-têtes (middleware `SecurityHeaders`, toutes les réponses `/api/*`, erreurs 404/405 comprises) : `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, CSP `default-src 'none'; frame-ancestors 'none'`, `Cache-Control: no-store, private` pour les réponses authentifiées ou refusées. Pas de HSTS applicatif : à configurer sur le serveur HTTPS (lot D).
+- En-têtes (middleware `SecurityHeaders`, toutes les réponses `/api/*`, erreurs 404/405 comprises) : `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, CSP `default-src 'none'; frame-ancestors 'none'`, `Cache-Control: no-store, private` pour les réponses authentifiées ou refusées. Pas de HSTS applicatif : à configurer sur le serveur HTTPS (`EXPLOITATION.md` §4).
 - Limitation de débit : connexion (compte et IP), réinitialisation, activation, confirmation d'e-mail, exports (10/min), et limiteur global `api` de 120 requêtes/min par utilisateur (IP à défaut), configurable par `API_THROTTLE_PER_MINUTE`.
 - Injection : charges SQL dans filtres, recherche et identifiants sans erreur ni élargissement des résultats ; aucun paramètre de tri contrôlé par le client ; HTML/XSS stocké comme texte inerte et servi en JSON ; formules des exports CSV/XLSX neutralisées ; mass assignment ignoré (rôle, statut, e-mail, UUID, créateur).
 - CSRF/session : 419 sans jeton CSRF en mode stateful, régénération de l'identifiant de session à la connexion, compte désactivé immédiatement refusé, en-tête Bearer ignoré (401 ; modèle `DisabledPersonalAccessToken`, aucun jeton n'existant).
@@ -375,7 +375,13 @@ En production, prévoir :
 - Gestion des secrets et variables d'environnement.
 - Supervision des jobs et logs.
 
-Les sauvegardes automatiques ne sont pas une fonctionnalité applicative V1, mais une stratégie de sauvegarde et restauration devra être définie avant toute mise en production.
+Les images et le `compose.yaml` du dépôt sont réservés au développement : aucun Dockerfile de production n'est fourni (décision du lot D ; le build sans Docker est documenté).
+
+Mise en œuvre (Phase 11, lot D) :
+- Le déploiement, la mise à jour, le rollback, la supervision, la configuration de production (`backend/.env.production.example`) et la checklist de mise en production sont décrits dans `EXPLOITATION.md`. Frontend et API partagent la même origine HTTPS ; le frontend est servi en statique (`frontend/dist`).
+- Reverse proxy : `TRUSTED_PROXIES` (IP/CIDR ou `*`) déclare les proxys de confiance (`bootstrap/app.php`), nécessaires pour le schéma HTTPS et l'IP réelle (limitation de débit, journal de connexions). Vide par défaut : aucun proxy de confiance.
+- Sauvegarde et restauration : les sauvegardes automatiques ne sont pas une fonctionnalité applicative V1. La stratégie retenue est un guide documenté fondé sur `mariadb-dump`/`mysqldump` (`--single-transaction`), avec chiffrement et stockage hors serveur recommandés, fréquence quotidienne minimale recommandée et sauvegarde avant chaque migration ; l'automatisation (cron, outil de l'hébergeur) et la rétention incombent à l'exploitant (`EXPLOITATION.md` §10 et §11). La procédure de restauration a été testée sur le MariaDB de développement ; elle doit être rejouée sur la plateforme réelle avant la mise en production.
+- Points ouverts : hébergeur, préproduction, rétention des sauvegardes, nettoyage automatique des journaux de connexion de plus de 12 mois (non implémenté).
 
 ## 14. Évolutivité
 

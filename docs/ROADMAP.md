@@ -225,6 +225,12 @@ Découpage en 4 lots. **Lot A (infrastructure e-mail et notifications internes) 
 
 ## Phase 11 — Exports et stabilisation
 
+### Découpage
+- [x] Lot A : exports CSV et XLSX.
+- [x] Lot B : feuilles d'émargement et vérification responsive.
+- [x] Lot C : tests de sécurité et de charge.
+- [x] Lot D : documentation API et exploitation, préparation production (`docs/API.md`, `docs/EXPLOITATION.md`, `backend/.env.production.example`, `TRUSTED_PROXIES`). **Phase 11 terminée.**
+
 ### Travaux
 - [x] Exports CSV (lot A).
 - [x] Exports XLSX (lot A).
@@ -232,8 +238,8 @@ Découpage en 4 lots. **Lot A (infrastructure e-mail et notifications internes) 
 - [x] Vérification responsive : menu mobile, tableaux défilables, cibles tactiles (lot B ; rendu navigateur non vérifié automatiquement, aucun navigateur disponible dans la session).
 - [x] Tests de sécurité (lot C : `backend/tests/Security`).
 - [x] Tests de charge ciblés sur inscriptions (lot C : `backend/tests/Concurrency/RegistrationLoadTest.php`, multi-processus sur MariaDB).
-- Documentation API et exploitation.
-- Préparation production.
+- [x] Documentation API et exploitation (lot D : `docs/API.md`, `docs/openapi.yaml` concordant avec les routes, `docs/EXPLOITATION.md`).
+- [x] Préparation production (lot D : modèle `.env.production.example`, proxys de confiance, build sans Docker documenté, guide de sauvegarde/restauration ; pas de Dockerfile de production).
 
 ### Critères d'acceptation
 - Les exports respectent filtres et permissions.
@@ -241,6 +247,21 @@ Découpage en 4 lots. **Lot A (infrastructure e-mail et notifications internes) 
 - Les tests critiques passent.
 - Les procédures de déploiement et restauration sont documentées.
 - La CI est entièrement verte.
+
+## État de la V1 et points ouverts restants
+
+Toutes les phases (0 à 11) sont réalisées : **la V1 est prête pour validation finale** par le propriétaire. Les points suivants restent ouverts ; aucun n'a été tranché ni implémenté par un agent :
+
+- Règles de détection d'une connexion inhabituelle (paramètres précis, Phase 8).
+- Récupération assistée de compte (compte gestionnaire perdu, etc.).
+- Annonce de compétition (`REGLES_METIER.md` §5.3).
+- Définition de « série terminée » (`REGLES_METIER.md` §6.3).
+- Messages de validation générés par Laravel non traduits en français (proposition : ajouter les fichiers de langue `fr` pour la validation ; non traité).
+- Hébergeur de production non choisi.
+- Environnement de préproduction non décidé.
+- Politique de rétention et d'emplacement des sauvegardes (la procédure est documentée, pas l'automatisation).
+- Nettoyage automatique des journaux de connexion de plus de 12 mois (`REGLES_METIER.md` §17) : non implémenté à ce jour.
+- Politique de logs techniques en exploitation.
 
 ## Definition of Done
 

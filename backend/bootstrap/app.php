@@ -18,6 +18,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Reverse proxy HTTPS : TRUSTED_PROXIES = IP/CIDR séparés par des virgules, ou « * ». Vide : aucun proxy de confiance.
+        $trustedProxies = array_values(array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', '')))));
+        if ($trustedProxies !== []) {
+            $middleware->trustProxies(at: $trustedProxies === ['*'] ? '*' : $trustedProxies);
+        }
         $middleware->statefulApi();
         $middleware->append(SecurityHeaders::class);
         // Politique de session puis contrôle de rôle précèdent la résolution des modèles : un compte inactif reçoit 401

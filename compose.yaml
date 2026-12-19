@@ -89,6 +89,20 @@ services:
       - ./frontend:/app
       - frontend-node-modules:/app/node_modules
 
+  phpmyadmin:
+    image: phpmyadmin:5.2.3
+    profiles: ["tools"]
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      PMA_HOST: mariadb
+      PMA_PORT: 3306
+      PMA_ARBITRARY: 0
+    ports:
+      - "127.0.0.1:${PHPMYADMIN_PORT:-8080}:80"
+
 volumes:
   mariadb-data:
   frontend-node-modules:

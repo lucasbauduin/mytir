@@ -98,6 +98,14 @@ Pour le développement hors conteneurs, il faut également PHP 8.4, Composer, No
 
 Services : `backend` (Laravel, port 8000), `frontend` (Vite, port 5173), `mariadb` (MariaDB 12.3.4, volume `mariadb-data`). `queue-worker` (`php artisan queue:work`, traite les e-mails et jobs en file `database`) et `scheduler` (`php artisan schedule:work`, exécute notamment `reminders:send` chaque minute pour les rappels). Les e-mails sont envoyés par le worker : sans lui ils restent `PENDING` dans le journal. Après modification du code PHP, redémarrer le worker (`docker compose restart queue-worker`).
 
+phpMyAdmin (développement local uniquement, profil Compose `tools`, non démarré par défaut) :
+
+```bash
+docker compose --profile tools up -d phpmyadmin
+```
+
+Ouvrir <http://127.0.0.1:8080> (port modifiable via `PHPMYADMIN_PORT`, lié à `127.0.0.1` uniquement) et se connecter avec `DB_USERNAME` / `DB_PASSWORD` de `.env`. Aucun identifiant n'est prérempli et il n'y a pas de connexion root automatique. Arrêt : `docker compose --profile tools stop phpmyadmin`.
+
 ## Configuration
 
 Ne jamais committer de secrets, mots de passe, clés API ou fichiers `.env`.

@@ -366,6 +366,8 @@ CI GitHub Actions sur push et Pull Request :
 
 Docker Compose local avec services séparés backend, frontend, MariaDB, `queue-worker` et `scheduler`.
 
+Outil de développement uniquement : `phpmyadmin` (profil Compose `tools`, image épinglée, port lié à `127.0.0.1`, connexion avec l'utilisateur applicatif). Il ne fait pas partie de l'architecture de production.
+
 En production, prévoir :
 - Serveur web et PHP.
 - MariaDB.
